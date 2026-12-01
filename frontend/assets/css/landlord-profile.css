@@ -1043,3 +1043,280 @@ body {
     line-height: 1.5;
   }
 }
+
+/* Homepage-style property cards, scoped to this profile's listings. */
+#landlord-listings-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+#landlord-listings-grid .property-card {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e1e4ef;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+#landlord-listings-grid .property-card:hover {
+  box-shadow: 0 4px 16px rgb(25 34 65 / 8%);
+}
+#landlord-listings-grid .property-card:focus-within {
+  outline: 2px solid #112bc1;
+  outline-offset: 2px;
+}
+#landlord-listings-grid .property-image-wrapper {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #e9e9e9;
+}
+#landlord-listings-grid .property-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+#landlord-listings-grid .property-type-badge {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  padding: 7px 11px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 94%);
+  color: #112bc1;
+  font-size: 11px;
+  font-weight: 500;
+}
+#landlord-listings-grid .favorite-button {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e1e4ef;
+  border-radius: 50%;
+  background: #fff;
+  color: #112bc1;
+  font-size: 19px;
+  cursor: pointer;
+}
+#landlord-listings-grid .favorite-button.active {
+  color: #112bc1;
+}
+#landlord-listings-grid .favorite-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+#landlord-listings-grid .property-card-content {
+  padding: 18px;
+}
+#landlord-listings-grid .property-price {
+  margin: 0 0 8px;
+  color: #112bc1;
+  font-size: 19px;
+  font-weight: 600;
+}
+#landlord-listings-grid .property-price span {
+  font-size: 12px;
+  font-weight: 400;
+}
+#landlord-listings-grid .property-card-link {
+  position: static;
+  color: inherit;
+  text-decoration: none;
+}
+#landlord-listings-grid .property-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+#landlord-listings-grid .property-title {
+  margin: 0 0 8px;
+  color: #171717;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#landlord-listings-grid .property-location {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0 0 11px;
+  color: #484848;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#landlord-listings-grid .property-location span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#landlord-listings-grid .property-information {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  margin-bottom: 12px;
+}
+#landlord-listings-grid .property-information span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #555;
+  font-size: 12px;
+}
+#landlord-listings-grid .property-location i,
+#landlord-listings-grid .property-information i {
+  color: #112bc1;
+}
+#landlord-listings-grid .property-description {
+  margin: 0;
+  min-height: 2.9em;
+  max-height: 2.9em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #333;
+  overflow-wrap: anywhere;
+}
+#landlord-listings-grid .property-divider {
+  height: 1px;
+  margin: 13px 0;
+  border: 0;
+  background: #112bc1;
+  opacity: 0.55;
+}
+#landlord-listings-grid .property-amenities {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: #333;
+}
+#landlord-listings-grid .property-amenities li {
+  display: inline;
+}
+#landlord-listings-grid .property-amenities li:not(:last-child)::after {
+  content: " / ";
+  color: #112bc1;
+}
+@media (max-width: 1250px) {
+  #landlord-listings-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  #landlord-listings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  #landlord-listings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  #landlord-listings-grid .property-card-content {
+    padding: 12px;
+  }
+  #landlord-listings-grid .property-title {
+    font-size: 14px;
+  }
+  #landlord-listings-grid .property-price {
+    font-size: 16px;
+  }
+  #landlord-listings-grid .favorite-button {
+    width: 36px;
+    height: 36px;
+    top: 8px;
+    right: 8px;
+  }
+}
+@media (max-width: 480px) {
+  #landlord-listings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #landlord-listings-grid .property-card {
+    transition: none;
+  }
+}
+
+/* Property grid loading state; scoped to landlord details. */
+#landlord-listings-grid .landlord-listing-skeleton {
+  cursor: default;
+  pointer-events: none;
+  box-shadow: none;
+}
+#landlord-listings-grid .landlord-skeleton-block,
+#landlord-listings-grid .landlord-skeleton-line {
+  background: linear-gradient(90deg, #e6e8ef 25%, #f5f6f9 50%, #e6e8ef 75%);
+  background-size: 200% 100%;
+  animation: landlord-listing-shimmer 1.3s linear infinite;
+}
+#landlord-listings-grid .landlord-skeleton-line {
+  height: 12px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+}
+#landlord-listings-grid .landlord-skeleton-line:last-child {
+  margin-bottom: 0;
+}
+@keyframes landlord-listing-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #landlord-listings-grid .landlord-skeleton-block,
+  #landlord-listings-grid .landlord-skeleton-line {
+    animation: none;
+  }
+}
+#landlord-listings-grid .landlord-skeleton-line[data-width="48"] {
+  width: 48%;
+}
+#landlord-listings-grid .landlord-skeleton-line[data-width="92"] {
+  width: 92%;
+}
+#landlord-listings-grid .landlord-skeleton-line[data-width="72"] {
+  width: 72%;
+}
+#landlord-listings-grid .landlord-skeleton-line[data-width="64"] {
+  width: 64%;
+}
+#landlord-listings-grid .landlord-skeleton-line[data-width="85"] {
+  width: 85%;
+}
+#landlord-listings-grid .landlord-skeleton-line[data-width="95"] {
+  width: 95%;
+}
+#landlord-listings-grid .landlord-skeleton-line[data-width="55"] {
+  width: 55%;
+}

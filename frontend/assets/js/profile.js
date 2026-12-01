@@ -1,12 +1,12 @@
-const GET_PROFILE_API = `${window.SilipMuntiPaths.base}/backend/profile/get-profile.php`;
+const GET_PROFILE_API = `${window.SilipMuntiPaths.base}/api/profile/get-profile`;
 
-const UPDATE_PROFILE_API = `${window.SilipMuntiPaths.base}/backend/profile/update-profile.php`;
+const UPDATE_PROFILE_API = `${window.SilipMuntiPaths.base}/api/profile/update-profile`;
 
-const CHANGE_PASSWORD_API = `${window.SilipMuntiPaths.base}/backend/profile/change-password.php`;
+const CHANGE_PASSWORD_API = `${window.SilipMuntiPaths.base}/api/profile/change-password`;
 
-const UPLOAD_PICTURE_API = `${window.SilipMuntiPaths.base}/backend/profile/upload-picture.php`;
+const UPLOAD_PICTURE_API = `${window.SilipMuntiPaths.base}/api/profile/upload-picture`;
 
-const REMOVE_PICTURE_API = `${window.SilipMuntiPaths.base}/backend/profile/remove-picture.php`;
+const REMOVE_PICTURE_API = `${window.SilipMuntiPaths.base}/api/profile/remove-picture`;
 
 const DEFAULT_PROFILE_PICTURE = "../../assets/images/default-profile.svg";
 
@@ -132,7 +132,7 @@ function getProfilePictureUrl(path) {
     return path;
   }
 
-  return `${window.SilipMuntiPaths.base}/backend/${path}`;
+  return `${window.SilipMuntiPaths.base}/api/${path}`;
 }
 
 function setImageSource(image, source) {
@@ -296,7 +296,7 @@ async function loadProfile() {
 
     showProfilePage();
   } catch (error) {
-    console.error(error);
+    console.error("SilipMunti request or rendering failed.");
 
     showProfileError(error.message || "Unable to load profile.");
   }

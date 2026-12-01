@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 try {
     $user = require_login($pdo);
+    // Authentication and CSRF checks completed; this read does not mutate session state.
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
     echo json_encode([
         'success' => true,

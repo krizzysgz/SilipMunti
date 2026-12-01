@@ -11,6 +11,8 @@ function silipMuntiGeminiFailure(string $code, string $detail = ''): void
 function silipMuntiGeminiRequest(array $payload): ?array
 {
     $GLOBALS['silip_munti_gemini_failure'] = null;
+    $GLOBALS['silip_munti_gemini_error_details'] = null;
+
     $apiKey = silipMuntiEnvironment('GEMINI_API_KEY');
     if ($apiKey === null) {
         silipMuntiGeminiFailure('missing_api_key');
@@ -20,15 +22,14 @@ function silipMuntiGeminiRequest(array $payload): ?array
         silipMuntiGeminiFailure('curl_unavailable');
         return null;
     }
-    $model = preg_replace('~^models/~', '', silipMuntiEnvironment('GEMINI_MODEL', 'gemini-2.5-flash'));
+    $model = preg_replace('~^models/~', '', silipMuntiEnvironment('GEMINI_MODEL', 'gemini-3.5-flash-lite'));
     if (preg_match('/^[a-zA-Z0-9._-]+$/', $model) !== 1) {
         silipMuntiGeminiFailure('invalid_model');
         return null;
     }
-    // Avoid spending a small response budget entirely on hidden thinking.
-    if (str_starts_with($model, 'gemini-2.5-flash') && !isset($payload['generationConfig']['thinkingConfig'])) {
-        $payload['generationConfig']['thinkingConfig'] = ['thinkingBudget' => 0];
-    }
+
+    // TINANGGAL: yung thinkingBudget block. Naka-default na sa minimal thinking ang 3.5 Flash-Lite.
+
     $encoded = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     if ($encoded === false) {
         silipMuntiGeminiFailure('request_encoding_failed');
@@ -56,8 +57,17 @@ function silipMuntiGeminiRequest(array $payload): ?array
     }
     $response = json_decode($body, true);
     if ($status < 200 || $status >= 300) {
-        $reason = $response['error']['status'] ?? '';
-        $reason = is_string($reason) && preg_match('/^[A-Z_]{1,80}$/', $reason) ? $reason : '';
+        $reason = $response['error']['status'] ?? 'UNKNOWN';
+        $message = (string) ($response['error']['message'] ?? 'No structured API error received.');
+        $message = str_replace($apiKey, '[REDACTED]', $message);
+
+        $GLOBALS['silip_munti_gemini_error_details'] = [
+            'status' => $reason,
+            'message' => mb_substr($message, 0, 500),
+            // Pansamantala lang para sa debugging. Alisin pagkatapos.
+            'raw' => mb_substr(str_replace($apiKey, '[REDACTED]', (string) $body), 0, 1500)
+        ];
+
         silipMuntiGeminiFailure('http_' . $status, $reason);
         return null;
     }

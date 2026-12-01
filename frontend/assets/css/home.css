@@ -2352,3 +2352,90 @@ main {
   outline: 2px solid #112bc1;
   outline-offset: 2px;
 }
+
+/* Homepage skeleton loading: scoped to placeholders only. */
+.home-page .sm-home-skeleton {
+  pointer-events: none;
+  user-select: none;
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+.home-page .sm-skeleton-block,
+.home-page .sm-skeleton-line {
+  background: linear-gradient(90deg, #e6e8ef 0%, #f5f6f9 50%, #e6e8ef 100%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.3s linear infinite;
+}
+.home-page .sm-skeleton-line {
+  height: 12px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+}
+.home-page .sm-home-skeleton .location-card-frame::before,
+.home-page .sm-home-skeleton .location-card-frame::after {
+  display: none;
+}
+.home-page .sm-home-skeleton.review-card {
+  border-color: #e3e6ef;
+}
+.home-page .sm-home-load-error {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 24px;
+  color: #666b78;
+  text-align: center;
+}
+.home-page .home-ranking-section:has(.sm-home-skeleton) .listings-message {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-page .sm-skeleton-block,
+  .home-page .sm-skeleton-line {
+    animation: none;
+  }
+}
+.home-page .sm-skeleton-w35 {
+  width: 35%;
+}
+.home-page .sm-skeleton-w48 {
+  width: 48%;
+}
+.home-page .sm-skeleton-w55 {
+  width: 55%;
+}
+.home-page .sm-skeleton-w64 {
+  width: 64%;
+}
+.home-page .sm-skeleton-w65 {
+  width: 65%;
+}
+.home-page .sm-skeleton-w72 {
+  width: 72%;
+}
+.home-page .sm-skeleton-w75 {
+  width: 75%;
+}
+.home-page .sm-skeleton-w85 {
+  width: 85%;
+}
+.home-page .sm-skeleton-w88 {
+  width: 88%;
+}
+.home-page .sm-skeleton-w90 {
+  width: 90%;
+}
+.home-page .sm-skeleton-w92 {
+  width: 92%;
+}
+.home-page .sm-skeleton-w95 {
+  width: 95%;
+}
+.home-page .sm-skeleton-w100 {
+  width: 100%;
+}

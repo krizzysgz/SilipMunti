@@ -3,6 +3,7 @@
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../middleware/auth.php';
+require_once __DIR__ . '/../security/document-crypto.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
@@ -95,7 +96,8 @@ try {
     }
 
     $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mimeType = $finfo->file($realFilePath);
+    $documentBytes = sm_document_read($realFilePath);
+    $mimeType = $finfo->buffer($documentBytes);
 
     $allowedMimeTypes = [
         'application/pdf' => 'pdf',
@@ -118,7 +120,7 @@ try {
     $displayName = 'document-' . $document['id'] . '.' . $extension;
 
     header('Content-Type: ' . $mimeType);
-    header('Content-Length: ' . filesize($realFilePath));
+    header('Content-Length: ' . strlen($documentBytes));
     header(
         'Content-Disposition: inline; filename="' .
         $displayName .
@@ -130,7 +132,7 @@ try {
     header('Content-Security-Policy: sandbox; default-src \'none\'');
     header('Cross-Origin-Resource-Policy: same-origin');
 
-    readfile($realFilePath);
+    echo $documentBytes;
     exit;
 } catch (Throwable $exception) {
     error_log($exception->getMessage());

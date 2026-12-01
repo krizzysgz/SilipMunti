@@ -9,7 +9,7 @@ Options -Indexes
 # 1. PROTECT SENSITIVE FILES
 # ==========================================
 
-<FilesMatch "(?i)(^\.|^composer\.(json|lock)$|\.(sql|sqlite|sqlite3|db|bak|old|orig|save|swp|log|zip|tar|tgz|gz|7z|env|ini|off)$)">
+<FilesMatch "(?i)(^\.|^composer\.(json|lock)$|\.(sql|sqlite|sqlite3|db|bak|old|orig|save|swp|log|zip|tar|tgz|gz|7z|env|ini|off|map|key|jsonl|lock|tmp|dump|backup|cnf)$)">
     Require all denied
 </FilesMatch>
 
@@ -25,7 +25,12 @@ Options -Indexes
     RewriteRule "(^|/)\.(?!well-known(?:/|$))" - [F,L,NC]
 
     # Block sensitive files and archives
-    RewriteRule "\.(sql|sqlite|sqlite3|db|bak|old|orig|save|swp|log|zip|tar|tgz|gz|7z|env|ini|off)$" - [F,L,NC]
+    RewriteRule "\.(sql|sqlite|sqlite3|db|bak|old|orig|save|swp|log|zip|tar|tgz|gz|7z|env|ini|off|map|key|jsonl|lock|tmp|dump|backup|cnf)$" - [F,L,NC]
+
+    # Protect runtime state, backups and the deployment-only test page.
+    RewriteRule ^silipmunti-private(?:/|$) - [F,L,NC]
+    RewriteRule ^docs(?:/|$) - [F,L,NC]
+    RewriteRule ^maintenance-check\.php(?:/|$) - [F,L,NC]
 
     # ======================================
     # 3. HTTPS REDIRECTION
@@ -41,7 +46,37 @@ Options -Indexes
     # 4. FRONTEND HOMEPAGE
     # ======================================
 
-    RewriteRule ^$ frontend/index.html [R=302,L]
+    RewriteCond %{REQUEST_URI} ^(.*)/$
+    RewriteRule ^$ %1/site/index.html [R=302,L]
+
+    # Public URL aliases. Keep physical directory names out of normal requests.
+    # Only rewrite assets and PHP API routes, never arbitrary backend files.
+    RewriteCond %{THE_REQUEST} "\s/+[^?\s]*frontend(?:/|[?\s])" [NC]
+    RewriteCond %{REQUEST_URI} ^(.*)/frontend(?:/.*)?$ [NC]
+    RewriteRule ^frontend(?:/(.*))?$ %1/site/$1 [R=302,L]
+
+    RewriteCond %{REQUEST_URI} ^(.*)/site$
+    RewriteRule ^site$ %1/site/ [R=302,L]
+    RewriteRule ^site/assets/((?:css|js|images|vendor)/.+)$ frontend/assets/$1 [L]
+    RewriteRule ^site(?:/.*)?$ frontend-gateway.php [L]
+
+    RewriteRule ^api/storage/profile-pictures/([^/]+\.(?:jpe?g|png|webp))$ backend/storage/profile-pictures/$1 [L,NC]
+    # Explicit public entry points; each handler retains its own authorization.
+    RewriteRule ^api/(admin/(?:ai-recommendations|create-rental-type|dashboard|delete-listing|delete-rental-type|delete-user|get-all-documents|get-all-listings|get-landlord-verification-overview|get-pending-documents|get-pending-listing-count|get-pending-listings|get-pending-verification-count|get-users|property-proofs|reports|restore-listing|restore-user|review-document|review-landlord|review-listing|system-backups|system-settings|update-rental-type|view-document|view-property-proof))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(ai/(?:clear-history|get-history|options|recommend|rental-assistant))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(auth/(?:admin-login|csrf-token|login|logout|register|reset-password|send-password-reset-otp|send-registration-otp|status|user|verify-password-reset-otp))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(home/(?:get-rankings))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(inquiries/(?:create-inquiry|get-inquiries|get-messages|mark-messages-read|send-message|update-status))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(landlord/(?:create-listing|delete-listing-image|delete-listing|get-documents|get-listings|get-one|get-verified|update-listing|update-property-proof|upload-document|upload-listing-image|upload-property-proof))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(listings/(?:get-all|get-one))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(notifications/(?:get-all|mark-all-read|mark-read))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(profile/(?:change-password|email-change|get-profile|remove-picture|update-profile|upload-picture))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(rental-types/(?:get-all))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(renter/(?:add-favorite|check-favorite|get-favorites|remove-favorite))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(reviews/(?:create|delete|get-all|get-by-listing|get-mine|update))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(security/(?:turnstile-config))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api/(system/(?:status))(?:\.php)?$ backend/$1.php [L]
+    RewriteRule ^api(?:/|$) - [F,L,NC]
 
     # ======================================
     # 5. FRONTEND DIRECTORY HANDLING
@@ -70,6 +105,8 @@ Options -Indexes
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
     Header always unset X-Powered-By
+    # Observe potential violations without blocking existing third-party integrations.
+    Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://unpkg.com https://maps.googleapis.com https://maps.gstatic.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https:; frame-src 'self' https:; worker-src 'self' blob:"
 </IfModule>
 
 # ==========================================
@@ -84,3 +121,10 @@ ErrorDocument 405 /backend/error.php
 ErrorDocument 429 /backend/error.php
 ErrorDocument 500 /backend/error.php
 ErrorDocument 503 /backend/error.php
+
+# Static frontend resources only. HTML/API/private uploads retain existing policies.
+<IfModule mod_headers.c>
+    <If "%{REQUEST_URI} =~ m#/(?:site|frontend)/assets/(?:css|js|images|vendor)/[^?]+\.(?:css|js|woff2?|ttf|png|jpe?g|webp|svg|ico)$#i">
+        Header set Cache-Control "public, max-age=86400"
+    </If>
+</IfModule>

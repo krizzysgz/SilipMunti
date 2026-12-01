@@ -23,7 +23,7 @@
 
   async function send(payload) {
     const response = await window.SilipMuntiSession.secureFetch(
-      `${window.SilipMuntiPaths.base}/backend/profile/email-change.php`,
+      `${window.SilipMuntiPaths.base}/api/profile/email-change`,
       {
         method: "POST",
         credentials: "include",

@@ -4,12 +4,12 @@
   if (window.SilipMuntiAiRecoInitialized) return;
   window.SilipMuntiAiRecoInitialized = true;
 
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
   const endpoints = {
-    options: `${API_ROOT}/ai/options.php`,
-    chat: `${API_ROOT}/ai/chat.php`,
-    recommend: `${API_ROOT}/ai/recommend.php`,
+    options: `${API_ROOT}/ai/options`,
+    chat: `${API_ROOT}/ai/rental-assistant`,
+    recommend: `${API_ROOT}/ai/recommend`,
   };
 
   const fallbackOptions = {

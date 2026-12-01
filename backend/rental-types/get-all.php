@@ -1,21 +1,26 @@
 <?php
 
-header('Content-Type: application/json; charset=utf-8');
+if (empty($smInternalRead)) { header('Content-Type: application/json; charset=utf-8'); }
 
 require_once __DIR__ . '/../config/database.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    http_response_code(405);
+    if (empty($smInternalRead)) { http_response_code(405); }
 
     echo json_encode([
         'success' => false,
         'message' => 'Method not allowed.'
     ]);
 
+    if (!empty($smInternalRead)) return;
+
     exit;
 }
 
+require_once __DIR__ . '/../config/catalog-cache.php';
 try {
+    $rentalTypes = sm_catalog_read();
+    if ($rentalTypes === null) {
     $getRentalTypes = $pdo->query(
         'SELECT
             id,
@@ -29,6 +34,8 @@ try {
     );
 
     $rentalTypes = $getRentalTypes->fetchAll();
+    sm_catalog_write($rentalTypes);
+    }
 
     echo json_encode([
         'success' => true,
@@ -41,7 +48,7 @@ try {
 } catch (PDOException $exception) {
     error_log($exception->getMessage());
 
-    http_response_code(500);
+    if (empty($smInternalRead)) { http_response_code(500); }
 
     echo json_encode([
         'success' => false,

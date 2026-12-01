@@ -1,9 +1,9 @@
 (() => {
-  const GET_LISTINGS_API = `${window.SilipMuntiPaths.base}/backend/landlord/get-listings.php`;
+  const GET_LISTINGS_API = `${window.SilipMuntiPaths.base}/api/landlord/get-listings`;
 
-  const DELETE_LISTING_API = `${window.SilipMuntiPaths.base}/backend/landlord/delete-listing.php`;
+  const DELETE_LISTING_API = `${window.SilipMuntiPaths.base}/api/landlord/delete-listing`;
 
-  const FRONTEND_PATH = `${window.SilipMuntiPaths.base}/frontend`;
+  const FRONTEND_PATH = `${window.SilipMuntiPaths.base}/site`;
 
   const listingsGrid = document.querySelector("#landlord-listings-grid");
 
@@ -139,7 +139,7 @@
       return image;
     }
 
-    return `${window.SilipMuntiPaths.base}/backend/${image}`;
+    return `${window.SilipMuntiPaths.base}/api/${image}`;
   }
 
   function getProfilePictureUrl(profilePicture) {
@@ -155,7 +155,7 @@
       return profilePicture;
     }
 
-    return `${window.SilipMuntiPaths.base}/backend/${profilePicture}`;
+    return `${window.SilipMuntiPaths.base}/api/${profilePicture}`;
   }
 
   function showMessage(message, type = "success") {

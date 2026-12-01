@@ -9,9 +9,9 @@ class SiteNavbar extends HTMLElement {
     this.innerHTML = `
       <header class="site-header">
         <nav class="navbar">
-          <a href="${window.SilipMuntiPaths.base}/frontend/index.html" class="navbar-logo">
+          <a href="${window.SilipMuntiPaths.base}/site/index.html" class="navbar-logo">
             <img
-              src="${window.SilipMuntiPaths.base}/frontend/assets/images/SilipMunti.png"
+              src="${window.SilipMuntiPaths.base}/site/assets/images/SilipMunti.png"
               alt="SilipMunti logo"
             />
           </a>
@@ -32,44 +32,45 @@ class SiteNavbar extends HTMLElement {
 
           <div class="navbar-content" id="navbar-content" aria-label="Site navigation">
             <div class="mobile-drawer-heading">
-              <span>MENU</span>
+              <span class="sm-drawer-brand">Navigation</span>
               <button type="button" class="mobile-menu-close" id="mobile-menu-close"
                 aria-label="Close navigation menu"><i class="fa-solid fa-xmark"></i></button>
             </div>
+            <div class="sm-mobile-section sm-mobile-main">Main</div>
             <ul class="navbar-links">
               <li>
-                <a href="${window.SilipMuntiPaths.base}/frontend/index.html"${isActive("home")}>
-                  Home
+                <a href="${window.SilipMuntiPaths.base}/site/index.html"${isActive("home")}>
+                  <i class="fa-solid fa-house sm-mobile-nav-icon" aria-hidden="true"></i><span>Home</span>
                 </a>
               </li>
               <li>
                 <a
-                  href="${window.SilipMuntiPaths.base}/frontend/pages/properties/index.html"${isActive("properties")}
+                  href="${window.SilipMuntiPaths.base}/site/pages/properties/index.html"${isActive("properties")}
                 >
-                  Properties
+                  <i class="fa-solid fa-building sm-mobile-nav-icon" aria-hidden="true"></i><span>Properties</span>
                 </a>
               </li>
               <li>
-                <a href="${window.SilipMuntiPaths.base}/frontend/pages/about/index.html"${isActive("about")}>
-                  About
+                <a href="${window.SilipMuntiPaths.base}/site/pages/about/index.html"${isActive("about")}>
+                  <i class="fa-solid fa-circle-info sm-mobile-nav-icon" aria-hidden="true"></i><span>About</span>
                 </a>
               </li>
               <li>
-                <a href="${window.SilipMuntiPaths.base}/frontend/pages/landlord/index.html"${isActive("landlords")}>
-                  Landlord
+                <a href="${window.SilipMuntiPaths.base}/site/pages/landlord/index.html"${isActive("landlords")}>
+                  <i class="fa-solid fa-users sm-mobile-nav-icon" aria-hidden="true"></i><span>Landlord</span>
                 </a>
               </li>
             </ul>
 
             <div class="guest-actions" id="guest-actions">
               <a
-                href="${window.SilipMuntiPaths.base}/frontend/pages/auth/login.html"
+                href="${window.SilipMuntiPaths.base}/site/pages/auth/login.html"
                 class="navbar-button sign-in-button"
               >
                 Sign In
               </a>
               <a
-                href="${window.SilipMuntiPaths.base}/frontend/pages/auth/register.html"
+                href="${window.SilipMuntiPaths.base}/site/pages/auth/register.html"
                 class="navbar-button sign-up-button"
               >
                 Sign Up
@@ -77,6 +78,7 @@ class SiteNavbar extends HTMLElement {
             </div>
 
             <div class="user-actions hidden" id="user-actions">
+              <div class="sm-mobile-section">Account</div>
               <button
                 type="button"
                 class="notification-button"
@@ -85,6 +87,7 @@ class SiteNavbar extends HTMLElement {
                 aria-expanded="false"
               >
                 <i class="fa-solid fa-bell"></i>
+                <span class="mobile-notification-label">Notifications</span>
                 <span class="notification-count hidden" id="notification-count">
                   0
                 </span>
@@ -101,7 +104,7 @@ class SiteNavbar extends HTMLElement {
                 >
                   <img
                     id="navbar-profile-picture"
-                    src="${window.SilipMuntiPaths.base}/frontend/assets/images/default-profile.svg"
+                    src="${window.SilipMuntiPaths.base}/site/assets/images/default-profile.svg"
                     alt="Profile picture"
                   />
                   <span class="mobile-profile-label">Profile</span>
@@ -111,7 +114,7 @@ class SiteNavbar extends HTMLElement {
                   <div class="profile-summary">
                     <img
                       id="dropdown-profile-picture"
-                      src="${window.SilipMuntiPaths.base}/frontend/assets/images/default-profile.svg"
+                      src="${window.SilipMuntiPaths.base}/site/assets/images/default-profile.svg"
                       alt="Profile"
                     />
                     <div>
@@ -121,16 +124,16 @@ class SiteNavbar extends HTMLElement {
                   </div>
 
                   <a
-                    href="${window.SilipMuntiPaths.base}/frontend/pages/profile/index.html"
-                    class="dropdown-link"
+                    href="${window.SilipMuntiPaths.base}/site/pages/profile/index.html"
+                    class="dropdown-link${activePage === "profile" ? " active" : ""}"
                   >
                     <i class="fa-solid fa-user"></i>
-                    Profile
+                    My profile
                   </a>
 
                   <a
-                    href="${window.SilipMuntiPaths.base}/frontend/pages/messages/index.html"
-                    class="dropdown-link${activePage === "messages" ? " active" : ""}"
+                    href="${window.SilipMuntiPaths.base}/site/pages/messages/index.html"
+                    id="navbar-messages-link" class="dropdown-link${activePage === "messages" ? " active" : ""}"
                   >
                     <i class="fa-solid fa-comments"></i>
                     Messages
@@ -138,14 +141,14 @@ class SiteNavbar extends HTMLElement {
 
                   <div class="renter-menu hidden" id="renter-menu">
                     <a
-                      href="${window.SilipMuntiPaths.base}/frontend/pages/renter/favorites.html"
+                      href="${window.SilipMuntiPaths.base}/site/pages/renter/favorites.html"
                       class="dropdown-link${activePage === "favorites" ? " active" : ""}"
                     >
                       <i class="fa-solid fa-heart"></i>
                       My Favorites
                     </a>
                     <a
-                      href="${window.SilipMuntiPaths.base}/frontend/pages/reviews/index.html?type=platform"
+                      href="${window.SilipMuntiPaths.base}/site/pages/reviews/index.html?type=platform"
                       class="dropdown-link${activePage === "reviews" ? " active" : ""}"
                     >
                       <i class="fa-solid fa-pen-to-square"></i>
@@ -155,38 +158,45 @@ class SiteNavbar extends HTMLElement {
 
                   <div class="landlord-menu hidden" id="landlord-menu">
                     <a
-                      href="${window.SilipMuntiPaths.base}/frontend/pages/landlord/dashboard.html"
+                      href="${window.SilipMuntiPaths.base}/site/pages/landlord/dashboard.html"
                       class="dropdown-link"
                     >
                       <i class="fa-solid fa-chart-line"></i>
                       Landlord Dashboard
                     </a>
                     <a
-                      href="${window.SilipMuntiPaths.base}/frontend/pages/landlord/listings.html"
+                      href="${window.SilipMuntiPaths.base}/site/pages/landlord/listings.html"
                       class="dropdown-link"
                     >
                       <i class="fa-solid fa-building"></i>
                       My Listings
                     </a>
                     <a
-                      href="${window.SilipMuntiPaths.base}/frontend/pages/landlord/create-listing.html"
+                      href="${window.SilipMuntiPaths.base}/site/pages/landlord/create-listing.html"
                       class="dropdown-link"
                     >
                       <i class="fa-solid fa-circle-plus"></i>
                       Add Property
                     </a>
                     <a
-                      href="${window.SilipMuntiPaths.base}/frontend/pages/landlord/verification.html"
+                      href="${window.SilipMuntiPaths.base}/site/pages/landlord/verification.html"
                       class="dropdown-link"
                     >
                       <i class="fa-solid fa-file-shield"></i>
                       Verification
                     </a>
+                    <a
+                      href="${window.SilipMuntiPaths.base}/site/pages/reviews/index.html?type=platform"
+                      class="dropdown-link${activePage === "reviews" ? " active" : ""}"
+                    >
+                      <i class="fa-solid fa-pen-to-square"></i>
+                      Reviews & Feedback
+                    </a>
                   </div>
 
                   <div class="admin-menu hidden" id="admin-menu">
                     <a
-                      href="${window.SilipMuntiPaths.base}/frontend/pages/admin/dashboard.html"
+                      href="${window.SilipMuntiPaths.base}/site/pages/admin/dashboard.html"
                       class="dropdown-link"
                     >
                       <i class="fa-solid fa-gauge-high"></i>
@@ -232,10 +242,10 @@ const SilipMuntiSiteNavbar = (() => {
   let initialized = false;
   let currentUser = null;
 
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
   const endpoints = {
-    notifications: `${API_ROOT}/notifications/get-all.php?status=unread`,
+    notifications: `${API_ROOT}/notifications/get-all?status=unread`,
   };
 
   function getDashboardUrl(role) {
@@ -302,7 +312,7 @@ const SilipMuntiSiteNavbar = (() => {
     button.setAttribute("aria-expanded", String(!isHidden));
   }
 
-  const mobileBreakpoint = window.matchMedia("(max-width: 850px)");
+  const mobileBreakpoint = window.matchMedia("(max-width: 960px)");
   let focusBeforeOpen = null;
 
   function closeMobileMenu(restoreFocus = true) {
@@ -384,8 +394,10 @@ const SilipMuntiSiteNavbar = (() => {
     const navbarPicture = document.querySelector("#navbar-profile-picture");
     const dropdownPicture = document.querySelector("#dropdown-profile-picture");
 
-    document.querySelector("#dropdown-user-name").textContent = fullName;
-    document.querySelector("#dropdown-user-role").textContent = role;
+    const name = document.querySelector("#dropdown-user-name");
+    const roleLabel = document.querySelector("#dropdown-user-role");
+    if (name) name.textContent = fullName;
+    if (roleLabel) roleLabel.textContent = role;
 
     if (navbarPicture) navbarPicture.src = profileUrl;
     if (dropdownPicture) dropdownPicture.src = profileUrl;
@@ -393,6 +405,57 @@ const SilipMuntiSiteNavbar = (() => {
     setImageFallback(navbarPicture);
     setImageFallback(dropdownPicture);
     showRoleMenus(role);
+    document.querySelector("#navbar-messages-link")?.classList.toggle("hidden", role === "admin");
+    await mountAccountWorkspace(role);
+  }
+
+  // Shared account pages reuse the exact workspace sidebar for the signed-in role.
+  async function mountAccountWorkspace(role) {
+    const host = document.querySelector("site-navbar[data-account-workspace]");
+    if (!host || !["landlord", "admin"].includes(role)) return;
+    const isLandlord = role === "landlord";
+    const tag = isLandlord ? "landlord-sidebar" : "admin-sidebar";
+    const page = host.getAttribute("active-page") || "profile";
+    if (page === "messages" && !isLandlord) return;
+    if (!customElements.get(tag)) {
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = `${FRONTEND_ROOT}/assets/js/${tag}.js?v=navref20261202`;
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      } catch (_) { return; } // Retain usable public navigation if asset fails.
+    }
+    if (!host.isConnected || !customElements.get(tag) || currentUser?.role !== role) return;
+    closeMobileMenu(false);
+    const shell = document.createElement("div");
+    shell.className = "sm-account-shell";
+    const sidebar = document.createElement(tag);
+    sidebar.setAttribute("active-page", page);
+    sidebar.setAttribute("navigation-only", "");
+    const header = document.createElement("header");
+    header.className = "sm-account-topbar";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.id = isLandlord ? "sidebar-toggle" : "admin-sidebar-toggle";
+    toggle.className = isLandlord ? "sidebar-toggle" : "admin-sidebar-toggle";
+    toggle.setAttribute("aria-label", "Open navigation menu");
+    toggle.setAttribute("aria-controls", isLandlord ? "dashboard-sidebar" : "admin-sidebar");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.innerHTML = '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
+    const title = document.createElement("div");
+    title.className = "sm-account-title";
+    title.textContent = isLandlord ? "Landlord workspace" : "Admin workspace";
+    header.append(toggle, title);
+    shell.append(sidebar, header);
+    document.body.classList.add("sm-account-workspace");
+    document.body.dataset.workspaceRole = role;
+    host.replaceWith(shell);
+    window.addEventListener("silipmunti:session-expired", () => {
+      window.SilipMuntiSession?.redirectToLogin();
+    }, { once: true });
   }
 
   async function loadNotificationCount() {
@@ -435,6 +498,7 @@ const SilipMuntiSiteNavbar = (() => {
   function setupEvents() {
     document.addEventListener("click", (event) => {
       const target = event.target;
+      if (!document.querySelector("site-navbar")) return;
 
       if (target.closest("#mobile-menu-button")) {
         event.preventDefault();
@@ -464,7 +528,11 @@ const SilipMuntiSiteNavbar = (() => {
 
       if (target.closest("#notification-button")) {
         event.preventDefault();
-        closeMobileMenu();
+        if (mobileBreakpoint.matches) {
+          window.location.href = `${FRONTEND_ROOT}/pages/notifications/index.html`;
+        } else if (!window.SilipMuntiNotificationDropdown) {
+          window.location.href = `${FRONTEND_ROOT}/pages/notifications/index.html`;
+        }
         closeProfileDropdown();
         return;
       }
@@ -493,13 +561,17 @@ const SilipMuntiSiteNavbar = (() => {
     });
   }
 
+  window.addEventListener("silipmunti:session-expired", () => {
+    currentUser = null;
+    void hydrateUser();
+  });
   async function initialize() {
     if (initialized) return;
     initialized = true;
 
     setupEvents();
     await hydrateUser();
-    await loadNotificationCount();
+    if (document.querySelector("site-navbar") && !document.querySelector("site-navbar[active-page=notifications]") && !window.SilipMuntiNotificationDropdown && !document.querySelector('script[src*="/notifications.js"]')) await loadNotificationCount();
   }
 
   return {

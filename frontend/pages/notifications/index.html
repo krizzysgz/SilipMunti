@@ -4,18 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Notifications | SilipMunti</title>
-    <script src="../../assets/js/app-paths.js"></script>
+    <script src="../../assets/js/app-paths.js?v=prod20261201b"></script>
     <link
       rel="stylesheet"
       href="../../assets/vendor/fontawesome/css/all.min.css"
     />
-    <link rel="stylesheet" href="../../assets/css/global.css" />
+    <link rel="stylesheet" href="../../assets/css/global.css?v=navref20261202" />
     <link rel="stylesheet" href="../../assets/css/notifications-page.css" />
     <link
       rel="stylesheet"
       href="../../assets/css/system-modal.css?v=1"
     />
-    <script src="../../assets/js/system-modal.js?v=1"></script>
+    <script src="../../assets/js/system-modal.js?v=prod20261201b"></script>
     <link
       rel="stylesheet"
       href="../../assets/css/ui-refinements.css?v=3"
@@ -30,61 +30,11 @@
       type="image/png"
       href="../../assets/images/SilipMunti.png"
     />
+    <link rel="stylesheet" href="../../assets/css/navigation-unified.css?v=navref20261202" />
   </head>
   <body class="notifications-page sm-app sm-public">
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    <header class="site-header">
-      <nav class="navbar">
-        <a href="../../index.html" class="navbar-logo">
-          <img src="../../assets/images/SilipMunti.png" alt="SilipMunti logo" />
-        </a>
-
-        <button
-          type="button"
-          class="mobile-menu-button"
-          id="mobile-menu-button"
-          aria-label="Open navigation menu"
-          aria-controls="navbar-content"
-          aria-expanded="false"
-        >
-          <i class="fa-solid fa-bars"></i>
-        </button>
-
-        <div class="navbar-content" id="navbar-content">
-          <ul class="navbar-links">
-            <li><a href="../../index.html">Home</a></li>
-            <li><a href="../properties/index.html">Properties</a></li>
-            <li><a href="../../index.html#about">About</a></li>
-            <li><a href="../../index.html#landlords">Landlords</a></li>
-          </ul>
-
-          <div class="user-actions" id="user-actions">
-            <a
-              href="index.html"
-              class="notification-button active"
-              aria-label="Notifications"
-            >
-              <i class="fa-solid fa-bell"></i>
-              <span class="notification-count hidden" id="notification-count"
-                >0</span
-              >
-            </a>
-
-            <a
-              href="../profile/index.html"
-              class="page-profile-link"
-              aria-label="Profile"
-            >
-              <img
-                id="navbar-profile-picture"
-                src="../../assets/images/default-profile.svg"
-                alt="Profile picture"
-              />
-            </a>
-          </div>
-        </div>
-      </nav>
-    </header>
+    <site-navbar active-page="notifications" data-account-workspace></site-navbar>
 
     <main id="main-content" tabindex="-1" class="notifications-main">
       <section class="notifications-shell">
@@ -136,7 +86,8 @@
       </section>
     </main>
 
-    <script src="../../assets/js/notifications-navigation.js"></script>
-    <script src="../../assets/js/notifications-page.js?v=1"></script>
+    <script src="../../assets/js/session.js?v=navref20261202"></script>
+    <script src="../../assets/js/site-navbar.js?v=navref20261202"></script>
+    <script src="../../assets/js/notifications-page.js?v=navref20261202"></script>
   </body>
 </html>

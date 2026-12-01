@@ -1,18 +1,18 @@
 (function () {
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
 
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
 
   const endpoints = {
-    createListing: `${API_ROOT}/landlord/create-listing.php`,
+    createListing: `${API_ROOT}/landlord/create-listing`,
 
-    getRentalTypes: `${API_ROOT}/rental-types/get-all.php`,
+    getRentalTypes: `${API_ROOT}/rental-types/get-all`,
 
-    getNotifications: `${API_ROOT}/notifications/get-all.php?status=unread`,
+    getNotifications: `${API_ROOT}/notifications/get-all?status=unread`,
 
-    uploadImage: `${API_ROOT}/landlord/upload-listing-image.php`,
+    uploadImage: `${API_ROOT}/landlord/upload-listing-image`,
 
-    uploadPropertyProof: `${API_ROOT}/landlord/update-property-proof.php`,
+    uploadPropertyProof: `${API_ROOT}/landlord/update-property-proof`,
   };
 
   const form = document.querySelector("#create-listing-form");

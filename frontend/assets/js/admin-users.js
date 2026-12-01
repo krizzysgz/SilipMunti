@@ -1,12 +1,12 @@
 (function () {
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
 
   const endpoints = {
-    getUsers: `${API_ROOT}/admin/get-users.php`,
-    reviewLandlord: `${API_ROOT}/admin/review-landlord.php`,
-    deleteUser: `${API_ROOT}/admin/delete-user.php`,
-    restoreUser: `${API_ROOT}/admin/restore-user.php`,
+    getUsers: `${API_ROOT}/admin/get-users`,
+    reviewLandlord: `${API_ROOT}/admin/review-landlord`,
+    deleteUser: `${API_ROOT}/admin/delete-user`,
+    restoreUser: `${API_ROOT}/admin/restore-user`,
   };
 
   const tableBody = document.querySelector("#users-table-body");

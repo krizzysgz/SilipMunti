@@ -1,11 +1,11 @@
 (() => {
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
 
-  const MESSAGES_PAGE = `${window.SilipMuntiPaths.base}/frontend/pages/messages/index.html`;
+  const MESSAGES_PAGE = `${window.SilipMuntiPaths.base}/site/pages/messages/index.html`;
 
-  const DEFAULT_PROFILE = `${window.SilipMuntiPaths.base}/frontend/assets/images/default-profile.svg`;
+  const DEFAULT_PROFILE = `${window.SilipMuntiPaths.base}/site/assets/images/default-profile.svg`;
 
-  const DEFAULT_PROPERTY = `${window.SilipMuntiPaths.base}/frontend/assets/images/property-placeholder.svg`;
+  const DEFAULT_PROPERTY = `${window.SilipMuntiPaths.base}/site/assets/images/property-placeholder.svg`;
 
   const currentPath = window.location.pathname.toLowerCase();
 
@@ -14,11 +14,11 @@
   }
 
   const endpoints = {
-    user: `${API_ROOT}/auth/user.php`,
-    inquiries: `${API_ROOT}/inquiries/get-inquiries.php`,
-    messages: `${API_ROOT}/inquiries/get-messages.php`,
-    sendMessage: `${API_ROOT}/inquiries/send-message.php`,
-    markRead: `${API_ROOT}/inquiries/mark-messages-read.php`,
+    user: `${API_ROOT}/auth/user`,
+    inquiries: `${API_ROOT}/inquiries/get-inquiries`,
+    messages: `${API_ROOT}/inquiries/get-messages`,
+    sendMessage: `${API_ROOT}/inquiries/send-message`,
+    markRead: `${API_ROOT}/inquiries/mark-messages-read`,
   };
 
   let currentUser = null;
@@ -29,6 +29,7 @@
   let conversationInterval = null;
   let messageInterval = null;
   let isLoadingMessages = false;
+  let isLoadingConversations = false;
   let isSendingMessage = false;
   let replyingToMessage = null;
 
@@ -349,13 +350,16 @@
     container.innerHTML = `
       <div class="silip-chat-state">
         <div class="silip-chat-state-icon">
-          <i class="${icon}"></i>
+          <i class="fa-solid" data-state-icon></i>
         </div>
 
-        <strong>${title}</strong>
-        <p>${message}</p>
+        <strong class="silip-chat-state-title"></strong>
+        <p class="silip-chat-state-message"></p>
       </div>
     `;
+    container.querySelector(".silip-chat-state-title").textContent = title;
+    container.querySelector(".silip-chat-state-message").textContent = message;
+    container.querySelector("[data-state-icon]").className = String(icon);
   }
 
   function getFilteredInquiries() {
@@ -507,6 +511,8 @@
   }
 
   async function loadConversations(silent = false) {
+    if (!currentUser || isLoadingConversations) return;
+    isLoadingConversations = true;
     if (!silent) {
       showLoadingConversations();
     }
@@ -514,6 +520,7 @@
     try {
       const result = await apiRequest(endpoints.inquiries);
 
+      if (!currentUser) return;
       inquiries = result.data.inquiries || [];
 
       updateUnreadBadge();
@@ -537,6 +544,8 @@
           error.message,
         );
       }
+    } finally {
+      isLoadingConversations = false;
     }
   }
 
@@ -662,6 +671,7 @@
         )}`,
       );
 
+      if (!currentUser || !selectedInquiry) return;
       const existingMessageList = document.querySelector(
         "#silip-mini-messages",
       );
@@ -690,9 +700,10 @@
           </div>
 
           <strong>Unable to load messages</strong>
-          <p>${error.message}</p>
+          <p class="silip-chat-error-message"></p>
         </div>
       `;
+        miniChat.querySelector(".silip-chat-error-message").textContent = error.message;
       }
     } finally {
       isLoadingMessages = false;
@@ -708,9 +719,9 @@
 
     const isClosed = inquiry.status === "closed";
 
-    const propertyUrl = `${window.SilipMuntiPaths.base}/frontend/pages/properties/details.html?id=${inquiry.listing_id}`;
+    const propertyUrl = `${window.SilipMuntiPaths.base}/site/pages/properties/details.html?id=${encodeURIComponent(inquiry.listing_id)}`;
 
-    const fullConversationUrl = `${MESSAGES_PAGE}?inquiry_id=${inquiry.id}`;
+    const fullConversationUrl = `${MESSAGES_PAGE}?inquiry_id=${encodeURIComponent(inquiry.id)}`;
 
     miniChat.innerHTML = `
       <header class="silip-mini-chat-header">
@@ -1161,7 +1172,7 @@
       updateUnreadBadge();
       renderConversations();
     } catch (error) {
-      console.error(error);
+      console.error("SilipMunti request or rendering failed.");
     }
   }
 
@@ -1172,7 +1183,7 @@
       if (!document.hidden) {
         loadConversations(true);
       }
-    }, 10000);
+    }, 30000);
   }
 
   function stopConversationPolling() {
@@ -1251,9 +1262,10 @@
 
   async function initializeChatBubble() {
     try {
-      const result = await apiRequest(endpoints.user);
-
-      currentUser = result.data.user;
+      currentUser = window.SilipMuntiSession?.getCurrentUser
+        ? await window.SilipMuntiSession.getCurrentUser()
+        : null;
+      if (!currentUser) return;
 
       if (!["renter", "landlord"].includes(currentUser.role)) {
         return;
@@ -1262,14 +1274,14 @@
       createWidget();
       bindEvents();
       await loadConversations();
-      startConversationPolling();
+      if (currentUser) startConversationPolling();
     } catch (error) {
       return;
     }
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
+    if (!document.hidden && currentUser && ["renter", "landlord"].includes(currentUser.role)) {
       loadConversations(true);
 
       if (selectedInquiry) {
@@ -1278,6 +1290,14 @@
     }
   });
 
+  window.addEventListener("silipmunti:session-expired", () => {
+    currentUser = null;
+    selectedInquiry = null;
+    inquiries = [];
+    stopConversationPolling();
+    stopMessagePolling();
+    document.querySelector(".silip-chat-widget")?.remove();
+  });
   window.addEventListener("beforeunload", () => {
     stopConversationPolling();
     stopMessagePolling();

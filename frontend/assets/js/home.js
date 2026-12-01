@@ -7,8 +7,8 @@
 
   window.SilipMuntiHomeInitialized = true;
 
-  const API_BASE = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_BASE = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_BASE = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_BASE = `${window.SilipMuntiPaths.base}/site`;
 
   const endpoints = {
     rankings: `${API_BASE}/home/get-rankings.php`,
@@ -20,6 +20,16 @@
     removeFavorite: `${API_BASE}/renter/remove-favorite.php`,
     reviews: `${API_BASE}/reviews/get-all.php`,
   };
+
+  const consumedInitialData = new Set();
+  async function initialHomeResponse(key) {
+    const data = window.SilipMuntiSession?.getPageData(key);
+    if (data && !consumedInitialData.has(key)) {
+      consumedInitialData.add(key);
+      return { ok: true, json: async () => data };
+    }
+    return fetch(endpoints[key], { credentials: "include", cache: "no-store" });
+  }
 
   const propertySearchForm = document.querySelector("#property-search-form");
   const propertyTypeSelect = document.querySelector("#search-type");
@@ -58,6 +68,9 @@
   const pendingFavoriteIds = new Set();
   let currentUser = null;
   let allListings = [];
+  let listingsLoadFailed = false;
+  let reviewsLoadFailed = false;
+  let landlordsLoadFailed = false;
   let newlyAddedIndex = 0;
   let reviews = [];
   let verifiedLandlordList = [];
@@ -213,7 +226,7 @@
         });
       }
     } catch (error) {
-      console.info("Favorites are unavailable.");
+      // Favorites are optional when unavailable.
     }
   }
 
@@ -378,13 +391,14 @@
 
     const image = document.createElement("img");
     image.className = "property-image";
-    image.src = getListingImage(listing);
-    image.alt = listing.title || "Rental property";
     image.loading = "lazy";
+    image.decoding = "async";
+    image.alt = listing.title || "Rental property";
 
     image.addEventListener("error", () => {
       image.src = `${FRONTEND_BASE}/assets/images/property-placeholder.svg`;
-    });
+    }, { once: true });
+    image.src = getListingImage(listing);
 
     const typeBadge = document.createElement("span");
     typeBadge.className = "property-type-badge";
@@ -648,13 +662,21 @@
           `url("${String(url).replace(/"/g, "%22")}")`,
         );
 
-      setImage(image);
-
-      const probe = new Image();
-      probe.addEventListener("error", () => setImage(fallbackImage), {
-        once: true,
-      });
-      probe.src = image;
+      const load = () => {
+        setImage(image);
+        const probe = new Image();
+        probe.addEventListener("error", () => setImage(fallbackImage), { once: true });
+        probe.src = image;
+      };
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            observer.disconnect();
+            load();
+          }
+        }, { rootMargin: "200px" });
+        observer.observe(anchor);
+      } else load();
     }
 
     const frame = createLocationElement("span", "location-card-frame");
@@ -1019,10 +1041,7 @@
       '<option value="">Loading property types...</option>';
 
     try {
-      const response = await fetch(endpoints.rentalTypes, {
-        credentials: "include",
-        cache: "no-store",
-      });
+      const response = await initialHomeResponse("rentalTypes");
       const result = await response.json();
       const rentalTypes =
         result.data?.rental_types ?? result.data?.types ?? result.data ?? [];
@@ -1051,11 +1070,9 @@
   }
 
   async function loadListings() {
+    listingsLoadFailed = false;
     try {
-      const response = await fetch(endpoints.listings, {
-        credentials: "include",
-        cache: "no-store",
-      });
+      const response = await initialHomeResponse("listings");
       const result = await response.json();
       const listings = result.data?.listings ?? result.data ?? [];
 
@@ -1066,6 +1083,7 @@
       allListings = getUniqueListings(listings);
     } catch (error) {
       allListings = [];
+      listingsLoadFailed = true;
       renderMessage(
         featuredMessage,
         "Unable to load rental properties.",
@@ -1083,10 +1101,7 @@
     reviews = [];
 
     try {
-      const response = await fetch(endpoints.reviews, {
-        credentials: "include",
-        cache: "no-store",
-      });
+      const response = await initialHomeResponse("reviews");
       const result = await response.json();
       const fetchedReviews =
         result.data?.reviews ?? result.reviews ?? result.data ?? [];
@@ -1104,7 +1119,8 @@
       );
     } catch (error) {
       reviews = [];
-      console.error("Unable to load homepage reviews:", error);
+      reviewsLoadFailed = true;
+      console.error("Unable to load homepage reviews:");
     }
   }
 
@@ -1112,10 +1128,7 @@
     verifiedLandlordList = [];
 
     try {
-      const response = await fetch(endpoints.verifiedLandlords, {
-        credentials: "include",
-        cache: "no-store",
-      });
+      const response = await initialHomeResponse("verifiedLandlords");
       const result = await response.json();
       const landlords = result.data?.verified_landlords ?? [];
 
@@ -1126,7 +1139,8 @@
       verifiedLandlordList = landlords;
     } catch (error) {
       verifiedLandlordList = [];
-      console.error("Unable to load verified landlords:", error);
+      landlordsLoadFailed = true;
+      console.error("Unable to load verified landlords:");
     }
   }
 
@@ -1318,10 +1332,7 @@
       document.getElementById(id)?.setAttribute("aria-busy", "true"),
     );
     try {
-      const response = await fetch(endpoints.rankings, {
-        credentials: "include",
-        cache: "no-store",
-      });
+      const response = await initialHomeResponse("rankings");
       const result = await response.json();
       if (
         !response.ok ||
@@ -1402,6 +1413,7 @@
     });
 
     newlyPreviousButton?.addEventListener("click", () => {
+      if (newlyAddedListings?.getAttribute("aria-busy") === "true") return;
       const freshCount = Math.max(
         1,
         allListings.filter(isWithinSevenDays).length || allListings.length,
@@ -1411,6 +1423,7 @@
     });
 
     newlyNextButton?.addEventListener("click", () => {
+      if (newlyAddedListings?.getAttribute("aria-busy") === "true") return;
       const freshCount = Math.max(
         1,
         allListings.filter(isWithinSevenDays).length || allListings.length,
@@ -1420,27 +1433,107 @@
     });
   }
 
+  function finishHomeLoading(container, render, errorText) {
+    if (!container) return;
+    try {
+      render();
+    } catch (error) {
+      console.error("Homepage section rendering failed:");
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.className = "sm-home-load-error";
+      message.textContent = errorText;
+      container.appendChild(message);
+    } finally {
+      container.setAttribute("aria-busy", "false");
+    }
+  }
+
+  function showHomeLoadError(container, text) {
+    container.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "sm-home-load-error";
+    message.textContent = text;
+    container.appendChild(message);
+  }
+
   async function initializeHomepage() {
     bindEvents();
-    await initializeCurrentUser();
-    await Promise.all([
+    // Keep authentication and favorites ready before rendering property cards.
+    const userReady = initializeCurrentUser()
+      .catch((error) => {
+        console.error("Unable to initialize homepage user:");
+        currentUser = null;
+      })
+      .then(() => loadFavoriteListingIds());
+
+    await Promise.allSettled([
       loadRentalTypes(),
-      loadListings(),
-      loadReviews(),
-      loadVerifiedLandlords(),
-      loadHomepageRankings(),
+      Promise.all([loadListings(), userReady]).then(() => {
+        finishHomeLoading(
+          newlyAddedListings,
+          () => {
+            if (listingsLoadFailed) newlyAddedListings.replaceChildren();
+            else renderNewlyAddedListings();
+          },
+          "Unable to load newly added units.",
+        );
+        finishHomeLoading(
+          featuredListings,
+          () => {
+            if (listingsLoadFailed) featuredListings.replaceChildren();
+            else renderFeaturedListings();
+          },
+          "Unable to load rental properties.",
+        );
+        finishHomeLoading(
+          popularLocations,
+          () => {
+            if (listingsLoadFailed)
+              showHomeLoadError(popularLocations, "Unable to load locations.");
+            else renderPopularLocations();
+          },
+          "Unable to load locations.",
+        );
+        if (newlyPreviousButton)
+          newlyPreviousButton.disabled =
+            listingsLoadFailed || allListings.length === 0;
+        if (newlyNextButton)
+          newlyNextButton.disabled =
+            listingsLoadFailed || allListings.length === 0;
+      }),
+      loadReviews().then(() =>
+        finishHomeLoading(
+          reviewCarousel,
+          () => {
+            if (reviewsLoadFailed)
+              showHomeLoadError(
+                reviewCarousel,
+                "Unable to load renter reviews.",
+              );
+            else renderReviews();
+          },
+          "Unable to load renter reviews.",
+        ),
+      ),
+      loadVerifiedLandlords().then(() =>
+        finishHomeLoading(
+          verifiedLandlords,
+          () => {
+            if (landlordsLoadFailed)
+              showHomeLoadError(
+                verifiedLandlords,
+                "Unable to load verified landlords.",
+              );
+            else renderVerifiedLandlords();
+          },
+          "Unable to load verified landlords.",
+        ),
+      ),
+      Promise.all([loadHomepageRankings(), userReady]).then(() =>
+        renderHomepageRankings(),
+      ),
     ]);
-
-    if (currentUser?.role === "renter") {
-      await loadFavoriteListingIds();
-    }
-
-    renderNewlyAddedListings();
-    renderFeaturedListings();
-    renderPopularLocations();
-    renderVerifiedLandlords();
-    renderHomepageRankings();
-    renderReviews();
   }
 
   initializeHomepage();

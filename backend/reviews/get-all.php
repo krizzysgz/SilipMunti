@@ -2,8 +2,8 @@
 
 require_once __DIR__ . '/../config/public-url.php';
 
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+if (empty($smInternalRead)) { header('Content-Type: application/json; charset=utf-8'); }
+if (empty($smInternalRead)) { header('Cache-Control: no-store'); }
 
 require_once __DIR__ . '/../config/database.php';
 
@@ -12,20 +12,22 @@ $connection = isset($pdo)
     : (function_exists('database') ? database() : null);
 
 if (!$connection instanceof PDO) {
-    http_response_code(500);
+    if (empty($smInternalRead)) { http_response_code(500); }
     echo json_encode([
         'success' => false,
         'message' => 'Database connection is unavailable.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    http_response_code(405);
+    if (empty($smInternalRead)) { http_response_code(405); }
     echo json_encode([
         'success' => false,
         'message' => 'Method not allowed.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -96,7 +98,7 @@ try {
     ]);
 } catch (PDOException $exception) {
     error_log($exception->getMessage());
-    http_response_code(500);
+    if (empty($smInternalRead)) { http_response_code(500); }
     echo json_encode([
         'success' => false,
         'message' => 'Unable to retrieve reviews.'

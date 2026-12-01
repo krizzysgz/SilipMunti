@@ -10,9 +10,9 @@ class LandlordSidebar extends HTMLElement {
     this.innerHTML = `
       <aside class="dashboard-sidebar" id="dashboard-sidebar">
         <div class="sidebar-header">
-          <a href="${window.SilipMuntiPaths.base}/frontend/index.html" class="dashboard-logo">
+          <a href="${window.SilipMuntiPaths.base}/site/index.html" class="dashboard-logo">
             <img
-              src="${window.SilipMuntiPaths.base}/frontend/assets/images/SilipMunti.png"
+              src="${window.SilipMuntiPaths.base}/site/assets/images/SilipMunti.png"
               alt="SilipMunti logo"
             />
           </a>
@@ -27,16 +27,17 @@ class LandlordSidebar extends HTMLElement {
         </div>
 
         <nav class="sidebar-navigation" aria-label="Landlord navigation">
-          <span class="sidebar-label">GENERAL</span>
+          <span class="sidebar-label">Main</span>
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/landlord/dashboard.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/landlord/dashboard.html"
             class="sidebar-link${isActive("dashboard")}" 
           >
             <i class="fa-solid fa-table-columns"></i>
             <span>Dashboard</span>
           </a>
+          <span class="sidebar-label sm-nav-group">Property management</span>
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/landlord/listings.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/landlord/listings.html"
             class="sidebar-link${isActive("listings")}" 
           >
             <i class="fa-solid fa-building"></i>
@@ -44,7 +45,7 @@ class LandlordSidebar extends HTMLElement {
             
           </a>
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/landlord/create-listing.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/landlord/create-listing.html"
             class="sidebar-link${isActive("create-listing")}" 
             id="add-property-link"
           >
@@ -52,14 +53,15 @@ class LandlordSidebar extends HTMLElement {
             <span>Add Property</span>
           </a>
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/landlord/verification.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/landlord/verification.html"
             class="sidebar-link${isActive("verification")}" 
           >
             <i class="fa-solid fa-file-shield"></i>
             <span>Verification</span>
           </a>
+          <span class="sidebar-label sm-nav-group">Communication</span>
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/messages/index.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/messages/index.html"
             class="sidebar-link${isActive("messages")}" 
           >
             <i class="fa-solid fa-message"></i>
@@ -68,26 +70,20 @@ class LandlordSidebar extends HTMLElement {
           </a>
           
 
-          <span class="sidebar-label account-label">ACCOUNT</span>
-          <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/profile/index.html"
-            class="sidebar-link${isActive("profile")}" 
-          >
-            <i class="fa-solid fa-user"></i>
-            <span>Profile</span>
-          </a>
-          <button
-            type="button"
-            class="sidebar-link logout-link"
-            id="logout-button"
-          >
-            <i class="fa-solid fa-right-from-bracket"></i>
-            <span>Logout</span>
-          </button>
+          <a href="${window.SilipMuntiPaths.base}/site/pages/reviews/index.html?type=platform" class="sidebar-link${isActive("reviews")}"><i class="fa-solid fa-pen-to-square"></i><span>Reviews &amp; Feedback</span></a>
+          <a href="${window.SilipMuntiPaths.base}/site/pages/notifications/index.html" class="sidebar-link${isActive("notifications")}"><i class="fa-solid fa-bell"></i><span>Notifications</span></a>
+          <span class="sidebar-label account-label">Account</span>
+          <details class="sm-sidebar-profile"${activePage === "profile" ? " open" : ""}>
+            <summary class="sm-sidebar-profile-toggle"><i class="fa-solid fa-circle-user" aria-hidden="true"></i><span>Profile</span><i class="fa-solid fa-chevron-down sm-profile-chevron" aria-hidden="true"></i></summary>
+            <div class="sm-sidebar-profile-links">
+              <a href="${window.SilipMuntiPaths.base}/site/pages/profile/index.html" class="sidebar-link${isActive("profile")}"><i class="fa-solid fa-user"></i><span>My profile</span></a>
+              <button type="button" class="sidebar-link logout-link" id="logout-button"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></button>
+            </div>
+          </details>
         </nav>
 
         <div class="sidebar-footer">
-          <a href="${window.SilipMuntiPaths.base}/frontend/index.html">
+          <a href="${window.SilipMuntiPaths.base}/site/index.html">
             <i class="fa-solid fa-arrow-left"></i>
             <span>Back to Website</span>
           </a>
@@ -112,8 +108,8 @@ const SilipMuntiLandlordShell = (() => {
   const COUNT_CACHE_LIFETIME = 30000;
   const COUNT_REFRESH_INTERVAL = 30000;
   const endpoints = {
-    listings: `${window.SilipMuntiPaths.base}/backend/landlord/get-listings.php`,
-    inquiries: `${window.SilipMuntiPaths.base}/backend/inquiries/get-inquiries.php`,
+    listings: `${window.SilipMuntiPaths.base}/api/landlord/get-listings`,
+    inquiries: `${window.SilipMuntiPaths.base}/api/inquiries/get-inquiries`,
   };
   let initialized = false;
   let refreshPromise = null;
@@ -136,8 +132,8 @@ const SilipMuntiLandlordShell = (() => {
     }
     if (value.startsWith("SilipMunti/")) return `/${value}`;
     if (value.startsWith("backend/"))
-      return `${window.SilipMuntiPaths.base}/${value}`;
-    return `${window.SilipMuntiPaths.base}/backend/${value.replace(/^\/+/, "")}`;
+      return `${window.SilipMuntiPaths.base}/api/${value.slice(8)}`;
+    return `${window.SilipMuntiPaths.base}/api/${value.replace(/^\/+/, "")}`;
   }
 
   function setAvatar(avatarSelector, pictureSelector, initialsSelector, user) {
@@ -312,7 +308,7 @@ const SilipMuntiLandlordShell = (() => {
 
   async function refreshCounts(options = {}) {
     const { useCache = true } = options;
-    if (authorizationBlocked) return null;
+    if (authorizationBlocked || document.querySelector("landlord-sidebar[navigation-only]")) return null;
 
     if (refreshPromise) return refreshPromise;
     refreshPromise = (async () => {
@@ -389,16 +385,33 @@ const SilipMuntiLandlordShell = (() => {
     sidebar.insertAdjacentElement("afterend", backdrop);
   }
 
-  function closeSidebar() {
+  function closeSidebar(restoreFocus = false) {
+    const wasOpen = document.body.classList.contains("sidebar-open");
     document.body.classList.remove("sidebar-open");
     document.querySelector("#dashboard-sidebar")?.classList.remove("open");
     document
       .querySelector("#sidebar-toggle")
       ?.setAttribute("aria-expanded", "false");
+    if (wasOpen && restoreFocus) document.querySelector("#sidebar-toggle")?.focus();
+  }
+
+  function trapSidebarFocus(event) {
+    if (event.key !== "Tab" || window.innerWidth > 960 || !document.body.classList.contains("sidebar-open")) return;
+    const drawer = document.getElementById("dashboard-sidebar");
+    const items = [...(drawer?.querySelectorAll("a[href], button:not([disabled]), summary") || [])]
+      .filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== "hidden");
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !drawer.contains(document.activeElement))) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !drawer.contains(document.activeElement))) {
+      event.preventDefault(); first.focus();
+    }
   }
 
   function openSidebar() {
     ensureBackdrop();
+    closeProfileDropdown();
     document.body.classList.add("sidebar-open");
     document.querySelector("#dashboard-sidebar")?.classList.add("open");
     document
@@ -439,11 +452,12 @@ const SilipMuntiLandlordShell = (() => {
   }
 
   function initialize() {
+    if (!document.querySelector("landlord-sidebar")) return;
     ensureBackdrop();
     if (initialized) return;
     initialized = true;
     void refreshCounts().then(() => {
-      if (!authorizationBlocked) startCountRefresh();
+      if (!authorizationBlocked && !document.querySelector("landlord-sidebar[navigation-only]")) startCountRefresh();
     });
 
     document.addEventListener("click", (event) => {
@@ -456,7 +470,7 @@ const SilipMuntiLandlordShell = (() => {
       }
       if (target.closest("#sidebar-close, #sidebar-backdrop")) {
         event.preventDefault();
-        closeSidebar();
+        closeSidebar(true);
         return;
       }
       if (target.closest("#topbar-profile-button")) {
@@ -472,7 +486,7 @@ const SilipMuntiLandlordShell = (() => {
       }
       if (target.closest("#notification-button")) {
         event.preventDefault();
-        window.location.href = `${window.SilipMuntiPaths.base}/frontend/pages/notifications/index.html`;
+        window.location.href = `${window.SilipMuntiPaths.base}/site/pages/notifications/index.html`;
         return;
       }
 
@@ -498,8 +512,9 @@ const SilipMuntiLandlordShell = (() => {
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         closeProfileDropdown();
-        closeSidebar();
+        closeSidebar(true);
       }
+      trapSidebarFocus(event);
     });
 
     window.addEventListener("resize", () => {

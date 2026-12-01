@@ -4,70 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SilipMunti | Find Your Next Home</title>
-    <script src="assets/js/app-paths.js"></script>
-    <link
-      rel="stylesheet"
-      href="assets/vendor/fontawesome/css/all.min.css"
-    />
-    <link
-      rel="stylesheet"
-      href="assets/css/notifications.css"
-    />
-    <link
-      rel="stylesheet"
-      href="assets/css/global.css?v=2"
-    />
-    <link
-      rel="stylesheet"
-      href="assets/css/home.css?v=52"
-    />
-    <link
-      rel="stylesheet"
-      href="assets/css/ai-reco.css?v=3"
-    />
-    <link
-      rel="stylesheet"
-      href="assets/css/live-bubble.css"
-    />
-    <link
-      rel="stylesheet"
-      href="assets/css/responsive.css?v=10"
-    />
-    <link
-      rel="stylesheet"
-      href="assets/css/system-modal.css?v=1"
-    />
-    <script src="assets/js/system-modal.js?v=1"></script>
-    <link
-      rel="stylesheet"
-      href="assets/css/ui-refinements.css?v=3"
-    />
-    <link
-      rel="stylesheet"
-      href="assets/css/home-polish.css?v=4"
-    />
+    <script src="assets/js/app-paths.js?v=prod20261201b"></script>
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" />
+    <link rel="stylesheet" href="assets/css/notifications.css" />
+    <link rel="stylesheet" href="assets/css/global.css?v=navref20261202" />
+    <link rel="stylesheet" href="assets/css/home.css?v=53" />
+    <link rel="stylesheet" href="assets/css/ai-reco.css?v=3" />
+    <link rel="stylesheet" href="assets/css/live-bubble.css" />
+    <link rel="stylesheet" href="assets/css/responsive.css?v=10" />
+    <link rel="stylesheet" href="assets/css/system-modal.css?v=1" />
+    <script src="assets/js/system-modal.js?v=prod20261201b"></script>
+    <link rel="stylesheet" href="assets/css/ui-refinements.css?v=3" />
+    <link rel="stylesheet" href="assets/css/home-polish.css?v=4" />
     <link
       rel="stylesheet"
       href="assets/css/property-verification-badges.css?v=1"
     />
-    <link
-      rel="stylesheet"
-      href="assets/css/home-rankings.css?v=2"
-    />
+    <link rel="stylesheet" href="assets/css/home-rankings.css?v=2" />
     <link
       rel="stylesheet"
       href="assets/css/design-system.css?v=1"
       media="screen"
     />
-    <link
-      rel="stylesheet"
-      href="assets/vendor/fontawesome/css/all.min.css"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      href="assets/images/SilipMunti.png"
-    />
+    <link rel="icon" type="image/png" href="assets/images/SilipMunti.png" />
+    <link rel="stylesheet" href="assets/css/navigation-unified.css?v=navref20261202" />
   </head>
   <body class="home-page sm-app sm-public">
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -166,6 +126,7 @@
               <button
                 class="carousel-button"
                 id="newly-prev"
+                disabled
                 type="button"
                 aria-label="Previous newly added rentals"
               >
@@ -174,6 +135,7 @@
               <button
                 class="carousel-button"
                 id="newly-next"
+                disabled
                 type="button"
                 aria-label="Next newly added rentals"
               >
@@ -185,7 +147,52 @@
               </a>
             </div>
           </div>
-          <div class="property-grid" id="newly-added-listings"></div>
+          <div class="property-grid" id="newly-added-listings" aria-busy="true">
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+          </div>
           <div class="listings-message hidden" id="newly-added-message"></div>
         </div>
       </section>
@@ -202,7 +209,52 @@
               <i class="fa-solid fa-chevron-right"></i>
             </a>
           </div>
-          <div class="property-grid" id="featured-listings"></div>
+          <div class="property-grid" id="featured-listings" aria-busy="true">
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+          </div>
           <div
             class="listings-message hidden"
             id="featured-listings-message"
@@ -245,7 +297,60 @@
               class="landlord-grid"
               id="top-rated-landlords"
               aria-busy="true"
-            ></div>
+            >
+              <div
+                class="home-landlord-card sm-home-skeleton"
+                aria-hidden="true"
+              >
+                <div class="home-landlord-photo sm-skeleton-block"></div>
+                <div class="home-landlord-info">
+                  <div class="sm-skeleton-line sm-skeleton-w65"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w90"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w100"></div>
+                </div>
+              </div>
+              <div
+                class="home-landlord-card sm-home-skeleton"
+                aria-hidden="true"
+              >
+                <div class="home-landlord-photo sm-skeleton-block"></div>
+                <div class="home-landlord-info">
+                  <div class="sm-skeleton-line sm-skeleton-w65"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w90"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w100"></div>
+                </div>
+              </div>
+              <div
+                class="home-landlord-card sm-home-skeleton"
+                aria-hidden="true"
+              >
+                <div class="home-landlord-photo sm-skeleton-block"></div>
+                <div class="home-landlord-info">
+                  <div class="sm-skeleton-line sm-skeleton-w65"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w90"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w100"></div>
+                </div>
+              </div>
+              <div
+                class="home-landlord-card sm-home-skeleton"
+                aria-hidden="true"
+              >
+                <div class="home-landlord-photo sm-skeleton-block"></div>
+                <div class="home-landlord-info">
+                  <div class="sm-skeleton-line sm-skeleton-w65"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w90"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w100"></div>
+                </div>
+              </div>
+            </div>
             <button
               type="button"
               class="landlord-arrow landlord-arrow-next"
@@ -290,7 +395,52 @@
             class="property-grid"
             id="top-landlord-listings"
             aria-busy="true"
-          ></div>
+          >
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+          </div>
           <div
             class="listings-message"
             id="top-landlord-listings-message"
@@ -323,7 +473,52 @@
             class="property-grid"
             id="most-favorited-listings"
             aria-busy="true"
-          ></div>
+          >
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+            <div class="property-card sm-home-skeleton" aria-hidden="true">
+              <div class="property-image-wrapper sm-skeleton-block"></div>
+              <div class="property-card-content">
+                <div class="sm-skeleton-line sm-skeleton-w48"></div>
+                <div class="sm-skeleton-line sm-skeleton-w92"></div>
+                <div class="sm-skeleton-line sm-skeleton-w72"></div>
+                <div class="sm-skeleton-line sm-skeleton-w64"></div>
+                <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                <div class="sm-skeleton-line sm-skeleton-w55"></div>
+              </div>
+            </div>
+          </div>
           <div
             class="listings-message"
             id="most-favorited-listings-message"
@@ -342,7 +537,23 @@
               <p>Browse by barangay and discover verified rental options.</p>
             </div>
           </div>
-          <div class="location-rail" id="popular-locations"></div>
+          <div class="location-rail" id="popular-locations" aria-busy="true">
+            <div class="location-card sm-home-skeleton" aria-hidden="true">
+              <div class="location-card-frame sm-skeleton-block"></div>
+            </div>
+            <div class="location-card sm-home-skeleton" aria-hidden="true">
+              <div class="location-card-frame sm-skeleton-block"></div>
+            </div>
+            <div class="location-card sm-home-skeleton" aria-hidden="true">
+              <div class="location-card-frame sm-skeleton-block"></div>
+            </div>
+            <div class="location-card sm-home-skeleton" aria-hidden="true">
+              <div class="location-card-frame sm-skeleton-block"></div>
+            </div>
+            <div class="location-card sm-home-skeleton" aria-hidden="true">
+              <div class="location-card-frame sm-skeleton-block"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -371,19 +582,74 @@
               type="button"
               class="landlord-arrow landlord-arrow-prev"
               id="landlord-prev"
+              disabled
               aria-label="Previous landlords"
             >
               <i class="fa-solid fa-chevron-left"></i>
             </button>
 
             <!-- Landlord Cards -->
-            <div class="landlord-grid" id="verified-landlords"></div>
+            <div class="landlord-grid" id="verified-landlords" aria-busy="true">
+              <div
+                class="home-landlord-card sm-home-skeleton"
+                aria-hidden="true"
+              >
+                <div class="home-landlord-photo sm-skeleton-block"></div>
+                <div class="home-landlord-info">
+                  <div class="sm-skeleton-line sm-skeleton-w65"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w90"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w100"></div>
+                </div>
+              </div>
+              <div
+                class="home-landlord-card sm-home-skeleton"
+                aria-hidden="true"
+              >
+                <div class="home-landlord-photo sm-skeleton-block"></div>
+                <div class="home-landlord-info">
+                  <div class="sm-skeleton-line sm-skeleton-w65"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w90"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w100"></div>
+                </div>
+              </div>
+              <div
+                class="home-landlord-card sm-home-skeleton"
+                aria-hidden="true"
+              >
+                <div class="home-landlord-photo sm-skeleton-block"></div>
+                <div class="home-landlord-info">
+                  <div class="sm-skeleton-line sm-skeleton-w65"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w90"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w100"></div>
+                </div>
+              </div>
+              <div
+                class="home-landlord-card sm-home-skeleton"
+                aria-hidden="true"
+              >
+                <div class="home-landlord-photo sm-skeleton-block"></div>
+                <div class="home-landlord-info">
+                  <div class="sm-skeleton-line sm-skeleton-w65"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w90"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w85"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w100"></div>
+                </div>
+              </div>
+            </div>
 
             <!-- Next Arrow -->
             <button
               type="button"
               class="landlord-arrow landlord-arrow-next"
               id="landlord-next"
+              disabled
               aria-label="Next landlords"
             >
               <i class="fa-solid fa-chevron-right"></i>
@@ -400,7 +666,86 @@
               <p>Real rental experiences from renters who used the platform.</p>
             </div>
           </div>
-          <div class="review-carousel" id="review-carousel"></div>
+          <div class="review-carousel" id="review-carousel" aria-busy="true">
+            <div class="review-row" aria-hidden="true">
+              <div class="review-set">
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+              </div>
+            </div>
+            <div class="review-row" aria-hidden="true">
+              <div class="review-set">
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+                <div class="review-card sm-home-skeleton" aria-hidden="true">
+                  <div class="sm-skeleton-line sm-skeleton-w35"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w95"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w88"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w75"></div>
+                  <div class="sm-skeleton-line sm-skeleton-w55"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -436,19 +781,13 @@
           <h3>Quick Links</h3>
           <a href="index.html">Home</a>
           <a href="index.html#about">About</a>
-          <a href="pages/properties/index.html"
-            >Properties</a
-          >
+          <a href="pages/properties/index.html">Properties</a>
           <a href="pages/landlord/index.html">Landlord</a>
         </div>
         <div>
           <h3>Support</h3>
-          <a href="pages/legal/privacy-policy.html"
-            >Privacy Policy</a
-          >
-          <a href="pages/legal/terms-of-service.html"
-            >Terms of Service</a
-          >
+          <a href="pages/legal/privacy-policy.html">Privacy Policy</a>
+          <a href="pages/legal/terms-of-service.html">Terms of Service</a>
         </div>
         <div>
           <h3>Contact Us</h3>
@@ -459,54 +798,14 @@
       <p class="copyright">© 2026 SilipMunti. All rights reserved.</p>
     </footer>
     <silip-back-to-top></silip-back-to-top>
-    <script src="assets/js/back-to-top.js?v=2"></script>
-    <script src="assets/js/session.js?v=5"></script>
-    <script src="assets/js/site-navbar.js?v=5"></script>
-    <script src="assets/js/notifications.js?v=3"></script>
-    <script src="assets/js/home.js?v=59"></script>
-    <script src="assets/js/home-animations.js?v=2"></script>
-    <script src="assets/js/ai-reco.js?v=4"></script>
-    <script src="assets/js/live-bubble.js?v=4"></script>
-    <script>
-      document.addEventListener("DOMContentLoaded", () => {
-        const rail = document.getElementById("verified-landlords");
-        const prev = document.getElementById("landlord-prev");
-        const next = document.getElementById("landlord-next");
-
-        if (!rail || !prev || !next) return;
-
-        function updateArrows() {
-          const maxScroll = rail.scrollWidth - rail.clientWidth;
-
-          prev.disabled = rail.scrollLeft <= 2;
-          next.disabled = rail.scrollLeft >= maxScroll - 2;
-        }
-
-        function scrollLandlords(direction) {
-          const card = rail.querySelector(".home-landlord-card");
-          if (!card) return;
-
-          const gap = parseFloat(getComputedStyle(rail).gap) || 18;
-          const distance = card.getBoundingClientRect().width + gap;
-
-          rail.scrollBy({
-            left: direction * distance,
-            behavior: "smooth",
-          });
-        }
-
-        prev.addEventListener("click", () => scrollLandlords(-1));
-        next.addEventListener("click", () => scrollLandlords(1));
-
-        rail.addEventListener("scroll", updateArrows, { passive: true });
-        window.addEventListener("resize", updateArrows);
-
-        new MutationObserver(updateArrows).observe(rail, {
-          childList: true,
-        });
-
-        updateArrows();
-      });
-    </script>
+    <script src="assets/js/back-to-top.js?v=prod20261201b"></script>
+    <script src="assets/js/session.js?v=navref20261202"></script>
+    <script src="assets/js/site-navbar.js?v=navref20261202"></script>
+    <script src="assets/js/notifications.js?v=navref20261202"></script>
+    <script src="assets/js/home.js?v=prod20261201b"></script>
+    <script src="assets/js/home-animations.js?v=prod20261201b"></script>
+    <script src="assets/js/ai-reco.js?v=prod20261201b"></script>
+    <script src="assets/js/live-bubble.js?v=prod20261201b"></script>
+    <script src="assets/js/home-landlord-carousel.js?v=prod20261201b"></script>
   </body>
 </html>

@@ -1,4 +1,10 @@
 <?php
+// Never return PHP warnings or stack traces in HTTP responses.
+if (PHP_SAPI !== 'cli') {
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+    ini_set('log_errors', '1');
+}
 require_once __DIR__ . '/error-pages.php';
 
 silip_enable_browser_error_pages();

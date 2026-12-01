@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const settingsAPI = `${window.SilipMuntiPaths.base}/backend/admin/system-settings.php`;
-  const backupsAPI = `${window.SilipMuntiPaths.base}/backend/admin/system-backups.php`;
+  const settingsAPI = `${window.SilipMuntiPaths.base}/api/admin/system-settings`;
+  const backupsAPI = `${window.SilipMuntiPaths.base}/api/admin/system-backups`;
   let state = null,
     pending = null,
     working = false,
@@ -230,7 +230,7 @@
       const user = await window.SilipMuntiSession.getCurrentUser();
       if (!user) {
         location.replace(
-          `${window.SilipMuntiPaths.base}/frontend/pages/auth/login.html`,
+          `${window.SilipMuntiPaths.base}/site/pages/auth/login.html`,
         );
         return;
       }

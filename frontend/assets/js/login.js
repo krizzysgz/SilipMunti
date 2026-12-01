@@ -9,9 +9,9 @@ const turnstileSection = document.querySelector("#turnstile-section");
 const turnstileError = document.querySelector("#turnstile-error");
 
 const DASHBOARD_URLS = {
-  admin: `${BASE_URL}/frontend/pages/admin/dashboard.html`,
-  landlord: `${BASE_URL}/frontend/pages/landlord/dashboard.html`,
-  renter: `${BASE_URL}/frontend/index.html`,
+  admin: `${BASE_URL}/site/pages/admin/dashboard.html`,
+  landlord: `${BASE_URL}/site/pages/landlord/dashboard.html`,
+  renter: `${BASE_URL}/site/index.html`,
 };
 
 const LOGIN_RETURN_KEY = "silip_munti_redirect";
@@ -23,7 +23,7 @@ let turnstileToken = "";
 let turnstileWidgetId = null;
 
 function getDashboardUrl(role) {
-  return DASHBOARD_URLS[role] || `${BASE_URL}/frontend/index.html`;
+  return DASHBOARD_URLS[role] || `${BASE_URL}/site/index.html`;
 }
 
 function normalizeReturnUrl(value) {
@@ -31,7 +31,7 @@ function normalizeReturnUrl(value) {
 
   try {
     const url = new URL(String(value), window.location.origin);
-    const frontendPath = `${BASE_URL}/frontend/`;
+    const frontendPath = `${BASE_URL}/site/`;
 
     if (
       url.origin !== window.location.origin ||
@@ -138,7 +138,7 @@ async function readJsonResponse(response) {
   try {
     return text ? JSON.parse(text) : {};
   } catch (error) {
-    console.error("Invalid JSON response:", text);
+    console.error("Invalid authentication response format.");
 
     return {
       success: false,
@@ -160,7 +160,7 @@ function resetTurnstileChallenge() {
 async function initializeTurnstile() {
   try {
     const response = await fetch(
-      `${BASE_URL}/backend/security/turnstile-config.php`,
+      `${BASE_URL}/api/security/turnstile-config`,
       {
         method: "GET",
         headers: {
@@ -229,7 +229,7 @@ async function initializeTurnstile() {
     securityReady = true;
     updateSubmitState();
   } catch (error) {
-    console.error(error);
+    console.error("Authentication request failed.");
     turnstileSection.hidden = true;
     securityReady = false;
     updateSubmitState();
@@ -267,7 +267,7 @@ loginForm.addEventListener("submit", async (event) => {
   };
 
   try {
-    const response = await fetch(`${BASE_URL}/backend/auth/login.php`, {
+    const response = await fetch(`${BASE_URL}/api/auth/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -302,7 +302,7 @@ loginForm.addEventListener("submit", async (event) => {
       window.location.href = destination;
     }, 600);
   } catch (error) {
-    console.error(error);
+    console.error("Authentication request failed.");
     showMessage(
       "Unable to connect to the server. Check if Apache and the backend path are running.",
       "error",

@@ -23,4 +23,4 @@ try {
         sm_atomic(sm_private() . '/maintenance.json', $state); return $state;
     });
     sm_response(['success' => true, 'message' => $state['enabled'] ? 'Maintenance mode is ON. Administrator access remains available.' : 'The system is active.', 'data' => $state]);
-} catch (Throwable $e) { error_log('System settings: ' . $e->getMessage()); sm_response(['success' => false, 'message' => 'Unable to update system settings. ' . $e->getMessage()], 503); }
+} catch (Throwable $e) { error_log('System settings: ' . $e->getMessage()); sm_response(['success' => false, 'message' => 'Unable to update system settings. Check the private server logs.'], 503); }

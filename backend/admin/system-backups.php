@@ -35,4 +35,4 @@ try {
     });
     $messages = ['create' => 'Full backup created: database, pictures, and private documents.', 'delete' => 'Backup deleted.', 'restore' => 'Restore completed. Other users must sign in again. Maintenance remains ON; verify the system before disabling it.'];
     sm_response(['success' => true, 'message' => $messages[$action], 'data' => $data]);
-} catch (Throwable $e) { error_log('System backup: ' . $e->getMessage()); sm_response(['success' => false, 'message' => $e->getMessage()], 503); }
+} catch (Throwable $e) { error_log('System backup: ' . $e->getMessage()); sm_response(['success' => false, 'message' => 'Unable to complete the backup operation. Check the private server logs and maintenance status.'], 503); }

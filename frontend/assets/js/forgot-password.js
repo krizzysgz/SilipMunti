@@ -1,9 +1,9 @@
 const BASE_URL = window.SilipMuntiPaths.base;
 
-const TURNSTILE_CONFIG_ENDPOINT = `${BASE_URL}/backend/security/turnstile-config.php`;
-const SEND_RESET_CODE_ENDPOINT = `${BASE_URL}/backend/auth/send-password-reset-otp.php`;
-const RESET_PASSWORD_ENDPOINT = `${BASE_URL}/backend/auth/reset-password.php`;
-const VERIFY_RESET_CODE_ENDPOINT = `${BASE_URL}/backend/auth/verify-password-reset-otp.php`;
+const TURNSTILE_CONFIG_ENDPOINT = `${BASE_URL}/api/security/turnstile-config`;
+const SEND_RESET_CODE_ENDPOINT = `${BASE_URL}/api/auth/send-password-reset-otp`;
+const RESET_PASSWORD_ENDPOINT = `${BASE_URL}/api/auth/reset-password`;
+const VERIFY_RESET_CODE_ENDPOINT = `${BASE_URL}/api/auth/verify-password-reset-otp`;
 
 const emailPanel = document.querySelector("#email-panel");
 const resetPanel = document.querySelector("#reset-panel");
@@ -166,7 +166,7 @@ async function readJsonResponse(response) {
   try {
     return text ? JSON.parse(text) : {};
   } catch (error) {
-    console.error("Invalid JSON response:", text);
+    console.error("Invalid authentication response format.");
 
     return {
       success: false,
@@ -380,7 +380,7 @@ async function initializeTurnstile() {
     turnstileConfigReady = true;
     updateSendCodeButton();
   } catch (error) {
-    console.error(error);
+    console.error("Authentication request failed.");
     turnstileConfigReady = false;
     requestTurnstileSection.hidden = true;
     resendTurnstileSection.hidden = true;
@@ -601,7 +601,7 @@ emailForm.addEventListener("submit", async (event) => {
       "success",
     );
   } catch (error) {
-    console.error(error);
+    console.error("Authentication request failed.");
     showMessage("Unable to connect to the server.", "error");
     resetRequestTurnstile();
   } finally {
@@ -668,7 +668,7 @@ resetForm.addEventListener("submit", async (event) => {
     hideMessage();
     showSuccessPanel();
   } catch (error) {
-    console.error(error);
+    console.error("Authentication request failed.");
     showMessage("Unable to connect to the server.", "error");
   } finally {
     setButtonLoading(
@@ -720,7 +720,7 @@ verifyForm.addEventListener("submit", async (event) => {
     hideMessage();
     showResetPanel();
   } catch (error) {
-    console.error(error);
+    console.error("Authentication request failed.");
     showMessage("Unable to connect to the server.", "error");
   } finally {
     setButtonLoading(
@@ -781,7 +781,7 @@ resendCodeButton.addEventListener("click", async () => {
     );
     focusOtpField(); // CHANGED: dating otpInput.focus()
   } catch (error) {
-    console.error(error);
+    console.error("Authentication request failed.");
     resetResendTurnstile();
     resendSeconds = 0;
     showMessage("Unable to connect to the server.", "error");

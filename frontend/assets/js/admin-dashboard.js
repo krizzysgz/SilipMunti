@@ -4,13 +4,13 @@
   if (window.SilipMuntiAdminDashboardInitialized) return;
   window.SilipMuntiAdminDashboardInitialized = true;
 
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
 
   const endpoints = {
-    documents: `${API_ROOT}/admin/get-all-documents.php`,
-    listings: `${API_ROOT}/admin/get-all-listings.php`,
-    users: `${API_ROOT}/admin/get-users.php`,
+    documents: `${API_ROOT}/admin/get-all-documents`,
+    listings: `${API_ROOT}/admin/get-all-listings`,
+    users: `${API_ROOT}/admin/get-users`,
   };
 
   const messageBox = document.querySelector("#admin-message");
@@ -86,7 +86,7 @@
 
     if (value.startsWith("SilipMunti/")) return `/${value}`;
     if (value.startsWith("backend/"))
-      return `${window.SilipMuntiPaths.base}/${value}`;
+      return `${window.SilipMuntiPaths.base}/api/${value.slice(8)}`;
 
     return `${API_ROOT}/${value.replace(/^\/+/, "")}`;
   }

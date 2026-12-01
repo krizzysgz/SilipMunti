@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 $user = require_login($pdo);
+// Authentication and CSRF checks completed; this read does not mutate session state.
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
 $status = trim($_GET['status'] ?? 'all');
 $type = trim($_GET['type'] ?? '');
@@ -68,7 +70,8 @@ try {
             notification_type,
             message,
             is_read,
-            created_at
+            created_at,
+            UNIX_TIMESTAMP(created_at) AS created_at_unix
         FROM notifications
         WHERE user_id = :user_id
           AND deleted_at IS NULL
@@ -113,6 +116,16 @@ try {
         $notification['is_read'] =
             (bool) $notification['is_read'];
 
+        // Return timezone-independent ISO 8601 UTC.
+        if ($notification['created_at_unix'] !== null) {
+            $notification['created_at'] = gmdate(
+                'Y-m-d\TH:i:s\Z',
+                (int) $notification['created_at_unix']
+            );
+        }
+
+        unset($notification['created_at_unix']);
+
         switch ($notification['notification_type']) {
             case 'message_alert':
                 if ($notification['inquiry_id'] !== null) {
@@ -154,20 +167,28 @@ try {
 
     unset($notification);
 
-    $countStmt = $pdo->prepare("
-        SELECT COUNT(*)
-        FROM notifications
-        WHERE user_id = :user_id
-          AND is_read = 0
-          AND deleted_at IS NULL
-    ");
+    if ($type === '' && ($status === 'all' || $status === 'unread')) {
+        $unreadCount = 0;
+        foreach ($notifications as $item) {
+            if (!$item['is_read']) ++$unreadCount;
+        }
+    } else {
+        $countStmt = $pdo->prepare("
+            SELECT COUNT(*)
+            FROM notifications
+            WHERE user_id = :user_id
+              AND is_read = 0
+              AND deleted_at IS NULL
+        ");
 
-    $countStmt->execute([
-        'user_id' => (int) $user['id']
-    ]);
+        $countStmt->execute([
+            'user_id' => (int) $user['id']
+        ]);
 
-    $unreadCount =
-        (int) $countStmt->fetchColumn();
+        $unreadCount =
+            (int) $countStmt->fetchColumn();
+
+    }
 
     echo json_encode([
         'success' => true,

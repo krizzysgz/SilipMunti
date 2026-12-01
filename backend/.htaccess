@@ -19,7 +19,7 @@ Options -Indexes
 
 # Block database dumps, backups, logs,
 # and sensitive configuration files.
-<FilesMatch "(?i:\.(?:sql|sqlite|db|log|bak|backup|old|orig|swp|ini|env|ya?ml)$|^(?:phpunit\.xml|\.htaccess|\.htpasswd)$)">
+<FilesMatch "(?i:\.(?:sql|sqlite|db|log|bak|backup|old|orig|swp|ini|env|ya?ml|map|key|jsonl|lock|tmp|dump|cnf)$|^(?:phpunit\.xml|\.htaccess|\.htpasswd)$)">
     Require all denied
 </FilesMatch>
 
@@ -34,6 +34,7 @@ Options -Indexes
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
     Header always unset X-Powered-By
+    Header always set Cache-Control "private, no-store"
 
     # Restrictive policy for backend responses.
     Header always set Content-Security-Policy "default-src 'none'; style-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'; form-action 'none'"
@@ -47,15 +48,23 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Reject direct browser requests to physical backend routes. Internal API rewrites remain valid.
+    RewriteCond %{THE_REQUEST} "\s/+[^?\s]*backend(?:/|[?\s])" [NC]
+    RewriteRule ^(?!error\.php$).*$ - [F,L,NC]
+
     # Internal application directories
     RewriteRule ^(?:config|middleware|setup|vendor)(?:/|$) - [F,L,NC]
 
+    # Internal system and AI helpers are not public API endpoints.
+    RewriteRule ^system/(?:core|backups)\.php(?:/|$) - [F,L,NC]
+    RewriteRule ^ai/(?:conversation-router|conversation-tools|landlord-lookup)\.php(?:/|$) - [F,L,NC]
+
     # Internal security helpers
     # Keep security/turnstile-config.php accessible.
-    RewriteRule ^security/(?:csrf|turnstile|ai-rate-limit)\.php(?:/|$) - [F,L,NC]
+    RewriteRule ^security/(?:csrf|turnstile|ai-rate-limit|upload-security|document-crypto)\.php(?:/|$) - [F,L,NC]
 
     # Development/bootstrap endpoints
-    RewriteRule ^auth/make-admin\.php(?:/|$) - [F,L,NC]
+    RewriteRule ^auth/(?:make-admin|registration-validation)\.php(?:/|$) - [F,L,NC]
 
     # Internal AI configuration and test endpoints
     RewriteRule ^ai/(?:config|gemini-client|test-gemini)\.php(?:/|$) - [F,L,NC]
@@ -68,6 +77,9 @@ Options -Indexes
     # Government IDs and property documents
     RewriteRule ^private_uploads(?:/|$) - [F,L,NC]
 
+    # Listing photos are served exclusively by the root image gateway.
+    RewriteRule ^storage/listing-images(?:/|$) - [F,L,NC]
+
     # Private verification documents
     RewriteRule ^storage/verification-documents(?:/|$) - [F,L,NC]
 
@@ -77,7 +89,9 @@ Options -Indexes
     # ======================================
 
     # Block executable files inside storage
-    RewriteRule ^storage/.*\.(?:php[0-9]*|phtml|phar|cgi|pl|py|sh|exe|bat|cmd|ps1)(?:/|$) - [F,L,NC]
+    RewriteRule ^storage/.*\.(?:php[0-9]*|phtml|phar|cgi|pl|py|sh|exe|bat|cmd|ps1)(?:[./]|$) - [F,L,NC]
+    # Only inert raster formats are public in these upload directories.
+    RewriteRule ^storage/(?:listing-images|profile-pictures)/(?![^/]+\.(?:jpe?g|png|webp)$) - [F,L,NC]
 
     # This directory has its own rewrite rules, so apply the root HTTPS policy here too.
     RewriteCond %{HTTP_HOST} !^localhost(?::[0-9]+)?$ [NC]

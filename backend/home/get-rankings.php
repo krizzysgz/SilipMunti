@@ -2,16 +2,17 @@
 
 require_once __DIR__ . '/../config/public-url.php';
 
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
-header('X-Content-Type-Options: nosniff');
+if (empty($smInternalRead)) { header('Content-Type: application/json; charset=utf-8'); }
+if (empty($smInternalRead)) { header('Cache-Control: no-store'); }
+if (empty($smInternalRead)) { header('X-Content-Type-Options: nosniff'); }
 
 require_once __DIR__ . '/../config/database.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
-    http_response_code(405);
-    header('Allow: GET');
+    if (empty($smInternalRead)) { http_response_code(405); }
+    if (empty($smInternalRead)) { header('Allow: GET'); }
     echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -119,9 +120,9 @@ try {
                COALESCE(ratings.average_rating, 0) AS landlord_average_rating,
                COALESCE(ratings.total_reviews, 0) AS landlord_review_count,
                COALESCE(saved.favorite_count, 0) AS favorite_count,
-               (SELECT li.image_path FROM listing_images li
+               (SELECT li.id FROM listing_images li
                 WHERE li.listing_id = l.id AND li.deleted_at IS NULL
-                ORDER BY li.id ASC LIMIT 1) AS primary_image_path,
+                ORDER BY li.id ASC LIMIT 1) AS primary_image_id,
                (SELECT COUNT(*) FROM property_supporting_documents psd
                 WHERE psd.listing_id = l.id AND psd.verification_status = 'approved') AS approved_property_proof_count
         FROM listings l
@@ -156,8 +157,8 @@ try {
             $listing['landlord_verification_level'] = $listing['landlord_approved_document_count'] === 1
                 ? 'fully_verified' : 'unverified';
             $listing['landlord_profile_picture_url'] = homeRankingImageUrl($listing['landlord_profile_picture']);
-            $listing['primary_image'] = homeRankingImageUrl($listing['primary_image_path']);
-            unset($listing['primary_image_path'], $listing['landlord_profile_picture'], $listing['approved_property_proof_count']);
+            $listing['primary_image'] = sm_listing_image_url($listing['primary_image_id']);
+            unset($listing['primary_image_id'], $listing['landlord_profile_picture'], $listing['approved_property_proof_count']);
         }
         unset($listing);
         return $rows;
@@ -174,6 +175,6 @@ try {
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 } catch (Throwable $exception) {
     error_log('Homepage rankings: ' . $exception->getMessage());
-    http_response_code(500);
+    if (empty($smInternalRead)) { http_response_code(500); }
     echo json_encode(['success' => false, 'message' => 'Unable to load homepage rankings. Please try again.']);
 }

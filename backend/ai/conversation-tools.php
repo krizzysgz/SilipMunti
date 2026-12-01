@@ -121,9 +121,9 @@ function smAiPublicTool(PDO $pdo, string $name, array $args): array
                 }
             }
             $rows = smAiRows($pdo, "SELECT l.id, l.title, l.price, l.barangay, l.city, l.address,
-                (SELECT li.image_path FROM listing_images li
+                (SELECT li.id FROM listing_images li
                  WHERE li.listing_id = l.id AND li.deleted_at IS NULL
-                 ORDER BY li.id ASC LIMIT 1) AS primary_image_path,
+                 ORDER BY li.id ASC LIMIT 1) AS primary_image_id,
                 l.description, l.availability_status, l.bedroom_no, l.occupancy_limit,
                 l.listing_size, l.amenities, l.nearby_establishments, l.transport_routes,
                 u.id AS landlord_id, CONCAT(u.first_name, ' ', u.last_name) AS landlord_name,
@@ -138,13 +138,8 @@ function smAiPublicTool(PDO $pdo, string $name, array $args): array
                 $row['price'] = (float) $row['price'];
                 $row['bedroom_no'] = $row['bedroom_no'] !== null ? (int) $row['bedroom_no'] : null;
                 $row['occupancy_limit'] = $row['occupancy_limit'] !== null ? (int) $row['occupancy_limit'] : null;
-                $path = trim((string) $row['primary_image_path']);
-                if ($path !== '' && !str_starts_with($path, '/') && !preg_match('~^https?://~i', $path)) {
-                    $path = sm_public_url('backend/') . ltrim($path, '/');
-                }
-                // Only same-site paths and HTTP(S) images; never executable URL schemes.
-                $row['primary_image'] = ($path !== '' && (str_starts_with($path, '/') || preg_match('~^https?://~i', $path))) ? $path : null;
-                unset($row['primary_image_path']);
+                $row['primary_image'] = sm_listing_image_url($row['primary_image_id']);
+                unset($row['primary_image_id']);
             }
             unset($row);
             return ['listings' => $rows, 'result_limit' => $limit];

@@ -2,17 +2,26 @@
 
 require_once __DIR__ . '/../config/public-url.php';
 
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+if (empty($smInternalRead)) { header('Content-Type: application/json; charset=utf-8'); }
+if (empty($smInternalRead)) { header('Cache-Control: no-store'); }
 
 require_once __DIR__ . '/../config/database.php';
 
+foreach ($_GET as $param) {
+    if (!is_string($param)) {
+        if (empty($smInternalRead)) http_response_code(422);
+        echo json_encode(['success' => false, 'message' => 'Invalid query parameter.']);
+        if (!empty($smInternalRead)) return;
+        exit;
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    http_response_code(405);
+    if (empty($smInternalRead)) { http_response_code(405); }
     echo json_encode([
         'success' => false,
         'message' => 'Method not allowed.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -30,38 +39,42 @@ $allowedSorts = [
 ];
 
 if (mb_strlen($search) > 100) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Search must not exceed 100 characters.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
 if (mb_strlen($barangay) > 100) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Location must not exceed 100 characters.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
 if (!in_array($sort, $allowedSorts, true)) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Invalid sorting option.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
 if (!ctype_digit((string) $page) || (int) $page < 1) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Invalid page number.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -70,11 +83,12 @@ if (
     || (int) $limit < 1
     || (int) $limit > 48
 ) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Limit must be between 1 and 48.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -298,7 +312,7 @@ try {
     ]);
 } catch (PDOException $exception) {
     error_log($exception->getMessage());
-    http_response_code(500);
+    if (empty($smInternalRead)) { http_response_code(500); }
     echo json_encode([
         'success' => false,
         'message' => 'Unable to load verified landlords.'

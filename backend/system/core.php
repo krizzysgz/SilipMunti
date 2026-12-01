@@ -19,6 +19,27 @@ function sm_private(): string {
             if (str_starts_with($a, $b)) throw new RuntimeException('SYSTEM_STORAGE_PATH must be outside the web root.');
         }
     }
+    if ($resolved === false) throw new RuntimeException('Private storage cannot be resolved.');
+    // When free hosting forces web-root storage, require an explicit deny rule.
+    // The bundled root rules protect the default directory; custom locations need their own rule.
+    $insidePublic = false;
+    foreach (array_filter([realpath($_SERVER['DOCUMENT_ROOT'] ?? sm_root()), realpath(sm_root())]) as $public) {
+        $a = rtrim(str_replace('\\', '/', $resolved), '/') . '/';
+        $b = rtrim(str_replace('\\', '/', $public), '/') . '/';
+        if (str_starts_with($a, $b)) $insidePublic = true;
+        if ($a === $b) throw new RuntimeException('Private storage cannot be the application or document root.');
+    }
+    if ($insidePublic) {
+        $deny = $resolved . '/.htaccess';
+        if (!is_file($deny)) {
+            $fp = @fopen($deny, 'x');
+            if ($fp) { fwrite($fp, "Options -Indexes\nRequire all denied\n"); fclose($fp); }
+        }
+        $rule = @file_get_contents($deny);
+        if (!is_string($rule) || !preg_match('/^\s*Require\s+all\s+denied\s*$/mi', $rule)) {
+            throw new RuntimeException('Private storage requires a deny-all HTTP access rule.');
+        }
+    }
     $path = $resolved;
     return $path;
 }
@@ -86,7 +107,10 @@ function sm_runtime_gate(PDO $pdo): void {
     if (defined('SM_FRONTEND_GATEWAY')) return;
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
     $allowed = ['login.php', 'admin-login.php', 'status.php', 'logout.php', 'csrf-token.php'];
-    if (str_contains((string) $path, '/backend/auth/') && in_array(basename((string) $path), $allowed, true)) return;
+    // Use the executing file, not the public URL alias, to identify maintenance-safe routes.
+    $script = realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''));
+    $authDir = realpath(__DIR__ . '/../auth');
+    if ($script !== false && $authDir !== false && dirname($script) === $authDir && in_array(basename($script), $allowed, true)) return;
     if (sm_state()['enabled'] && !sm_is_admin($pdo)) sm_unavailable();
 }
 function sm_exclusive(callable $work): mixed {

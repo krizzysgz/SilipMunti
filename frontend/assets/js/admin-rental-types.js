@@ -1,12 +1,12 @@
 (function () {
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
 
   const endpoints = {
-    getTypes: `${API_ROOT}/rental-types/get-all.php`,
-    createType: `${API_ROOT}/admin/create-rental-type.php`,
-    updateType: `${API_ROOT}/admin/update-rental-type.php`,
-    deleteType: `${API_ROOT}/admin/delete-rental-type.php`,
+    getTypes: `${API_ROOT}/rental-types/get-all`,
+    createType: `${API_ROOT}/admin/create-rental-type`,
+    updateType: `${API_ROOT}/admin/update-rental-type`,
+    deleteType: `${API_ROOT}/admin/delete-rental-type`,
   };
 
   const tableBody = document.querySelector("#rental-types-table-body");

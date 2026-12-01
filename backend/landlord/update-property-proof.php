@@ -4,6 +4,8 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 require_once __DIR__ . '/../middleware/auth.php';
+require_once __DIR__ . '/../security/upload-security.php';
+require_once __DIR__ . '/../security/document-crypto.php';
 
 function proof_response(int $status, bool $success, string $message, array $extra = []): never {
     http_response_code($status);
@@ -24,7 +26,7 @@ $statement = $pdo->prepare('SELECT id FROM listings WHERE id = :id AND landlord_
 $statement->execute(['id' => $listingId, 'landlord' => $landlordId]);
 if (!$statement->fetch()) proof_response(403, false, 'You do not own this listing.');
 $file = $_FILES['document'] ?? null;
-if (!$file || !is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+if (!$file || !is_array($file) || !is_int($file['size'] ?? null) || !is_string($file['tmp_name'] ?? null) || !is_string($file['name'] ?? null) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
     proof_response(422, false, 'Please upload a valid supporting document.');
 }
 $size = (int)$file['size'];
@@ -34,6 +36,8 @@ if (!is_uploaded_file($tmp)) proof_response(422, false, 'Invalid uploaded file.'
 $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmp);
 $extensionByMime = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
 if (!isset($extensionByMime[$mime])) proof_response(422, false, 'Only PDF, JPG, and PNG are supported.');
+$uploadError = sm_upload_error($file, $mime, 8000);
+if ($uploadError !== null) proof_response(422, false, $uploadError);
 if ($mime === 'application/pdf') {
     $handle = fopen($tmp, 'rb');
     $signature = $handle ? fread($handle, 5) : false;
@@ -49,7 +53,7 @@ if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
 // Deployment requirement: block direct HTTP access to backend/private_uploads in server configuration.
 $stored = bin2hex(random_bytes(20)) . '.' . $extensionByMime[$mime];
 $dest = $dir . '/' . $stored;
-if (!move_uploaded_file($tmp, $dest)) proof_response(500, false, 'Could not store document.');
+if (!sm_document_store($tmp, $dest, $mime)) proof_response(500, false, 'Could not store document.');
 @chmod($dest, 0600);
 try {
     $statement = $pdo->prepare('INSERT INTO property_supporting_documents
@@ -60,7 +64,7 @@ try {
         'landlord' => $landlordId,
         'type' => $documentType,
         'original' => mb_substr(basename((string)$file['name']), 0, 255),
-        'stored' => $stored, 'mime' => $mime, 'size' => $size,
+        'stored' => $stored, 'mime' => $mime, 'size' => filesize($dest) - strlen(SM_DOC_MAGIC) - 28,
     ]);
 } catch (Throwable $exception) {
     @unlink($dest);

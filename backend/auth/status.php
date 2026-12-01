@@ -3,8 +3,6 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-require_once __DIR__ . '/../middleware/auth.php';
-
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
     echo json_encode([
@@ -13,6 +11,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     ]);
     exit;
 }
+
+if (!isset($_COOKIE['silip_munti_session'])) {
+    echo json_encode(['success' => true, 'message' => 'Guest session detected.', 'data' => ['authenticated' => false, 'user' => null]]);
+    exit;
+}
+require_once __DIR__ . '/../middleware/auth.php';
 
 try {
     $user = current_user($pdo);

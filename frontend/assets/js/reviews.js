@@ -1,6 +1,6 @@
 (() => {
-  const API_BASE = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_BASE = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_BASE = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_BASE = `${window.SilipMuntiPaths.base}/site`;
   const CREATE_REVIEW_ENDPOINT = `${API_BASE}/reviews/create.php`;
   const GET_LISTING_ENDPOINT = `${API_BASE}/listings/get-one.php`;
 
@@ -135,7 +135,7 @@
     if (targetTitle) targetTitle.textContent = "SilipMunti Platform";
     if (targetDescription) {
       targetDescription.textContent =
-        "Share your overall experience searching, comparing rentals, and communicating through SilipMunti.";
+        "Share your overall experience using SilipMunti, including its features, services, and functionality.";
     }
     targetDetails?.classList.add("review-hidden");
     if (formTitle) formTitle.textContent = "How was your overall experience?";
@@ -403,7 +403,12 @@
       return;
     }
 
-    if (user.role !== "renter") {
+    const isListingReview = requestedType === "listing";
+    const isAllowed = isListingReview
+      ? user.role === "renter"
+      : ["renter", "landlord"].includes(user.role);
+
+    if (!isAllowed) {
       window.location.href =
         window.SilipMuntiSession?.getDashboardUrl(user.role) ||
         `${FRONTEND_BASE}/index.html`;

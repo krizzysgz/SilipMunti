@@ -7,6 +7,7 @@ header('Cache-Control: no-store');
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/gemini-client.php';
+require_once __DIR__ . '/../security/ai-rate-limit.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -94,7 +95,10 @@ function recommendationKeywords(string $value): array
     )));
 }
 
-$data = json_decode(file_get_contents('php://input'), true);
+sm_limit_public_ai();
+$raw = file_get_contents('php://input', false, null, 65537);
+if ($raw === false || strlen($raw) > 65536) recommendationError('Request is too large.', 413);
+$data = json_decode($raw, true);
 
 if (!is_array($data)) {
     recommendationError('Invalid JSON data.', 400);
@@ -195,13 +199,13 @@ try {
             l.created_at,
             CONCAT(u.first_name, ' ', u.last_name) AS landlord_name,
             (
-                SELECT li.image_path
+                SELECT li.id
                 FROM listing_images li
                 WHERE li.listing_id = l.id
                   AND li.deleted_at IS NULL
                 ORDER BY li.id ASC
                 LIMIT 1
-            ) AS primary_image_path
+            ) AS primary_image_id
         FROM listings l
         INNER JOIN users u
             ON u.id = l.landlord_id
@@ -429,8 +433,8 @@ try {
                 : null,
             'amenities' => $listingAmenities,
             'landlord_name' => $listing['landlord_name'],
-            'primary_image' => recommendationImageUrl(
-                $listing['primary_image_path']
+            'primary_image' => sm_listing_image_url(
+                $listing['primary_image_id']
             ),
             'match_percentage' => min(99, max(55, $matchPercentage)),
             'match_reasons' => array_slice($reasons, 0, 3),

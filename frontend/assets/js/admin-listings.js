@@ -1,14 +1,14 @@
 (function () {
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
 
   const endpoints = {
-    getListings: `${API_ROOT}/admin/get-all-listings.php`,
-    deleteListing: `${API_ROOT}/admin/delete-listing.php`,
-    restoreListing: `${API_ROOT}/admin/restore-listing.php`,
-    reviewListing: `${API_ROOT}/admin/review-listing.php`,
-    proofs: `${API_ROOT}/admin/property-proofs.php`,
-    viewProof: `${API_ROOT}/admin/view-property-proof.php`,
+    getListings: `${API_ROOT}/admin/get-all-listings`,
+    deleteListing: `${API_ROOT}/admin/delete-listing`,
+    restoreListing: `${API_ROOT}/admin/restore-listing`,
+    reviewListing: `${API_ROOT}/admin/review-listing`,
+    proofs: `${API_ROOT}/admin/property-proofs`,
+    viewProof: `${API_ROOT}/admin/view-property-proof`,
   };
 
   const tableBody = document.querySelector("#listings-table-body");
@@ -29,7 +29,6 @@
   const tabAll = document.querySelector("#listings-tab-all");
   const tabPending = document.querySelector("#listings-tab-pending");
   const listingsView = document.querySelector("#listings-view");
-  const pendingCount = document.querySelector("#pending-listings-count");
   const previewModal = document.querySelector("#listing-preview-modal");
   const previewFeedback = document.querySelector("#listing-preview-feedback");
   const previewReasonWrap = document.querySelector(
@@ -411,11 +410,7 @@
         ? rawListings.map(normalizeListing)
         : [];
 
-      if (pendingCount)
-        pendingCount.textContent = String(
-          listings.filter((x) => x.verification === "pending" && !x.deletedAt)
-            .length,
-        );
+      void window.SilipMuntiAdminShell?.refreshPendingCount();
       renderListings();
     } catch (error) {
       listings = [];
@@ -724,7 +719,7 @@
     const photos = item.images.filter(
       (image) =>
         typeof image.image_url === "string" &&
-        /^https?:\/\//i.test(image.image_url),
+        (() => { try { const url = new URL(image.image_url, location.href); return url.origin === location.origin && ["http:", "https:"].includes(url.protocol); } catch { return false; } })(),
     );
     gallery.innerHTML = photos.length
       ? photos
@@ -808,6 +803,7 @@
     const id = previewListing.id;
     try {
       await reviewListing(id, action, reason);
+      void window.SilipMuntiAdminShell?.refreshPendingCount(true);
       previewBusy = false;
       closePreview();
       await loadListings();
@@ -990,6 +986,7 @@
             endpoints.restoreListing,
             restoreButton.dataset.listingId,
           );
+          void window.SilipMuntiAdminShell?.refreshPendingCount(true);
           showMessage("Listing restored successfully.", "success");
           await loadListings();
         } catch (error) {
@@ -1011,6 +1008,7 @@
 
       try {
         await sendListingAction(endpoints.deleteListing, deleteTarget.id);
+        void window.SilipMuntiAdminShell?.refreshPendingCount(true);
         closeDeleteModal();
         showMessage("Listing removed from public browsing.", "success");
         await loadListings();

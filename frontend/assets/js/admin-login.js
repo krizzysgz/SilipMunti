@@ -9,9 +9,9 @@ const turnstileSection = document.querySelector("#turnstile-section");
 const turnstileError = document.querySelector("#turnstile-error");
 
 const DASHBOARD_URLS = {
-  admin: `${BASE_URL}/frontend/pages/admin/dashboard.html`,
-  landlord: `${BASE_URL}/frontend/pages/landlord/dashboard.html`,
-  renter: `${BASE_URL}/frontend/index.html`,
+  admin: `${BASE_URL}/site/pages/admin/dashboard.html`,
+  landlord: `${BASE_URL}/site/pages/landlord/dashboard.html`,
+  renter: `${BASE_URL}/site/index.html`,
 };
 
 const LOGIN_RETURN_KEY = "silip_munti_redirect";
@@ -23,7 +23,7 @@ let turnstileToken = "";
 let turnstileWidgetId = null;
 
 function getDashboardUrl(role) {
-  return DASHBOARD_URLS[role] || `${BASE_URL}/frontend/index.html`;
+  return DASHBOARD_URLS[role] || `${BASE_URL}/site/index.html`;
 }
 
 function normalizeReturnUrl(value) {
@@ -31,7 +31,7 @@ function normalizeReturnUrl(value) {
 
   try {
     const url = new URL(String(value), window.location.origin);
-    const frontendPath = `${BASE_URL}/frontend/`;
+    const frontendPath = `${BASE_URL}/site/`;
 
     if (
       url.origin !== window.location.origin ||
@@ -48,7 +48,7 @@ function normalizeReturnUrl(value) {
 }
 
 function getPostLoginUrl(role) {
-  return `${BASE_URL}/frontend/pages/admin/system-settings.html`;
+  return `${BASE_URL}/site/pages/admin/system-settings.html`;
 }
 
 function showMessage(message, type) {
@@ -149,7 +149,7 @@ function resetTurnstileChallenge() {
 async function initializeTurnstile() {
   try {
     const response = await fetch(
-      `${BASE_URL}/backend/security/turnstile-config.php`,
+      `${BASE_URL}/api/security/turnstile-config`,
       {
         method: "GET",
         headers: {
@@ -255,7 +255,7 @@ loginForm.addEventListener("submit", async (event) => {
   };
 
   try {
-    const response = await fetch(`${BASE_URL}/backend/auth/admin-login.php`, {
+    const response = await fetch(`${BASE_URL}/api/auth/admin-login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

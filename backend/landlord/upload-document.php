@@ -4,6 +4,8 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 require_once __DIR__ . '/../middleware/auth.php';
+require_once __DIR__ . '/../security/upload-security.php';
+require_once __DIR__ . '/../security/document-crypto.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -76,7 +78,7 @@ if (!isset($_FILES['document'])) {
 
 $file = $_FILES['document'];
 
-if ($file['error'] !== UPLOAD_ERR_OK) {
+if (!is_array($file) || !is_int($file['error'] ?? null) || !is_int($file['size'] ?? null) || !is_string($file['tmp_name'] ?? null) || !is_string($file['name'] ?? null) || $file['error'] !== UPLOAD_ERR_OK) {
     http_response_code(422);
 
     echo json_encode([
@@ -137,6 +139,13 @@ if (
         'message' => 'Only PDF, JPG, and PNG files are allowed.'
     ]);
 
+    exit;
+}
+
+$uploadError = sm_upload_error($file, $mimeType, 8000);
+if ($uploadError !== null) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => $uploadError]);
     exit;
 }
 
@@ -266,10 +275,7 @@ try {
         . $fileName;
 
     if (
-        !move_uploaded_file(
-            $file['tmp_name'],
-            $absolutePath
-        )
+        !sm_document_store($file['tmp_name'], $absolutePath, $mimeType)
     ) {
         throw new RuntimeException(
             'Unable to save uploaded document.'

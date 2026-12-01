@@ -1,10 +1,10 @@
 (() => {
   const API = {
-    listings: `${window.SilipMuntiPaths.base}/backend/landlord/get-listings.php`,
-    rentalTypes: `${window.SilipMuntiPaths.base}/backend/rental-types/get-all.php`,
-    update: `${window.SilipMuntiPaths.base}/backend/landlord/update-listing.php`,
-    uploadImage: `${window.SilipMuntiPaths.base}/backend/landlord/upload-listing-image.php`,
-    deleteImage: `${window.SilipMuntiPaths.base}/backend/landlord/delete-listing-image.php`,
+    listings: `${window.SilipMuntiPaths.base}/api/landlord/get-listings`,
+    rentalTypes: `${window.SilipMuntiPaths.base}/api/rental-types/get-all`,
+    update: `${window.SilipMuntiPaths.base}/api/landlord/update-listing`,
+    uploadImage: `${window.SilipMuntiPaths.base}/api/landlord/upload-listing-image`,
+    deleteImage: `${window.SilipMuntiPaths.base}/api/landlord/delete-listing-image`,
   };
 
   const listingId = Number(
@@ -97,16 +97,27 @@
       .querySelector("#empty-images")
       .classList.toggle("hidden", images.length > 0);
     imageUploadLabel.classList.toggle("disabled", images.length >= 10);
-    imageGrid.innerHTML = images
-      .map(
-        (image) => `
-      <article class="property-image">
-        <img src="${image.image_url}" alt="Property image" />
-        <button class="delete-image-button" type="button" data-image-id="${image.id}" aria-label="Delete image"><i class="fa-solid fa-trash"></i></button>
-      </article>
-    `,
-      )
-      .join("");
+    imageGrid.replaceChildren();
+    for (const image of images) {
+      const article = document.createElement("article");
+      article.className = "property-image";
+      const img = document.createElement("img");
+      img.alt = "Property image";
+      try {
+        const url = new URL(image.image_url, window.location.href);
+        if (["http:", "https:"].includes(url.protocol) && url.origin === window.location.origin) img.src = url.href;
+      } catch { /* Invalid URL: do not assign it. */ }
+      const button = document.createElement("button");
+      button.className = "delete-image-button";
+      button.type = "button";
+      button.dataset.imageId = String(Number(image.id));
+      button.setAttribute("aria-label", "Delete image");
+      const icon = document.createElement("i");
+      icon.className = "fa-solid fa-trash";
+      button.append(icon);
+      article.append(img, button);
+      imageGrid.append(article);
+    }
   };
 
   const populateForm = () => {
@@ -177,11 +188,11 @@
       throw new Error("A valid listing ID is required.");
     const user = await window.SilipMuntiSession?.getCurrentUser();
     if (!user) {
-      window.location.href = `${window.SilipMuntiPaths.base}/frontend/pages/auth/login.html`;
+      window.location.href = `${window.SilipMuntiPaths.base}/site/pages/auth/login.html`;
       return;
     }
     if (user.role !== "landlord") {
-      window.location.href = `${window.SilipMuntiPaths.base}/frontend/index.html`;
+      window.location.href = `${window.SilipMuntiPaths.base}/site/index.html`;
       return;
     }
     window.SilipMuntiLandlordShell?.setLandlordProfile(user);

@@ -1,12 +1,12 @@
-const LISTINGS_API = `${window.SilipMuntiPaths.base}/backend/listings/get-all.php`;
+const LISTINGS_API = `${window.SilipMuntiPaths.base}/api/listings/get-all`;
 
-const RENTAL_TYPES_API = `${window.SilipMuntiPaths.base}/backend/rental-types/get-all.php`;
+const RENTAL_TYPES_API = `${window.SilipMuntiPaths.base}/api/rental-types/get-all`;
 
-const ADD_FAVORITE_API = `${window.SilipMuntiPaths.base}/backend/renter/add-favorite.php`;
+const ADD_FAVORITE_API = `${window.SilipMuntiPaths.base}/api/renter/add-favorite`;
 
-const GET_FAVORITES_API = `${window.SilipMuntiPaths.base}/backend/renter/get-favorites.php`;
+const GET_FAVORITES_API = `${window.SilipMuntiPaths.base}/api/renter/get-favorites`;
 
-const REMOVE_FAVORITE_API = `${window.SilipMuntiPaths.base}/backend/renter/remove-favorite.php`;
+const REMOVE_FAVORITE_API = `${window.SilipMuntiPaths.base}/api/renter/remove-favorite`;
 
 const filterForm = document.querySelector("#properties-filter-form");
 
@@ -61,13 +61,19 @@ async function loadRentalTypes() {
     '<option value="">Loading property types...</option>';
 
   try {
-    const response = await fetch(RENTAL_TYPES_API, {
+    const initial = window.SilipMuntiSession?.takePageData("rentalTypes");
+    let result;
+    let response = { ok: true };
+    if (initial && (true)) {
+      result = initial;
+    } else {
+      response = await fetch(RENTAL_TYPES_API, {
       method: "GET",
       credentials: "include",
       cache: "no-store",
     });
-
-    const result = await response.json();
+      result = await response.json();
+    }
 
     if (!response.ok || !result.success) {
       throw new Error(result.message || "Unable to load property types.");
@@ -98,7 +104,7 @@ async function loadRentalTypes() {
       rentalTypeSelect.appendChild(option);
     });
   } catch (error) {
-    console.error(error);
+    console.error("SilipMunti request or rendering failed.");
 
     rentalTypeSelect.innerHTML =
       '<option value="">Unable to load property types</option>';
@@ -133,7 +139,7 @@ async function loadFavoriteListingIds() {
       favoriteListingIds.add(Number(favorite.listing_id));
     });
   } catch (error) {
-    console.error(error);
+    console.error("SilipMunti request or rendering failed.");
   }
 }
 
@@ -661,6 +667,7 @@ async function loadProperties(scrollToResults = false) {
   }
 
   currentRequest = new AbortController();
+  const ownRequest = currentRequest;
 
   showLoadingCards();
 
@@ -677,18 +684,26 @@ async function loadProperties(scrollToResults = false) {
 
     updatePageUrl(parameters);
 
-    const response = await fetch(`${LISTINGS_API}?${parameters.toString()}`, {
+    const initial = window.SilipMuntiSession?.takePageData("defaultListings");
+    let result;
+    let response = { ok: true };
+    if (initial && ([...parameters.entries()].every(([k,v]) => (k === "sort" && v === "newest") || (k === "page" && v === "1") || (k === "limit" && v === "12")))) {
+      result = initial;
+    } else {
+      response = await fetch(`${LISTINGS_API}?${parameters.toString()}`, {
       method: "GET",
       credentials: "include",
       cache: "no-store",
-      signal: currentRequest.signal,
+      signal: ownRequest.signal,
     });
-
-    const result = await response.json();
+      result = await response.json();
+    }
 
     if (!response.ok || !result.success) {
       throw new Error(result.message || "Unable to load properties.");
     }
+
+    if (currentRequest !== ownRequest || ownRequest.signal.aborted) return;
 
     const listings = result.data?.listings ?? [];
 
@@ -734,7 +749,7 @@ async function loadProperties(scrollToResults = false) {
       return;
     }
 
-    console.error(error);
+    console.error("SilipMunti request or rendering failed.");
 
     propertiesTotal.textContent = "Unable to load properties";
 
@@ -744,6 +759,7 @@ async function loadProperties(scrollToResults = false) {
       "fa-solid fa-triangle-exclamation",
     );
   } finally {
+    if (currentRequest !== ownRequest) return;
     applyFilterButton.disabled = false;
 
     const buttonText = applyFilterButton.querySelector("span");

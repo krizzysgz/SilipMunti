@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 $user = require_role($pdo, ['renter', 'landlord']);
+// Authentication and CSRF checks completed; this read does not mutate session state.
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
 $inquiryId = $_GET['inquiry_id'] ?? '';
 

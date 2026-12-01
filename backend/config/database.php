@@ -2,10 +2,13 @@
 
 require_once __DIR__ . '/env.php';
 
-$host = env_value('DB_HOST', 'localhost');
+// Standardize PHP timezone to UTC.
+date_default_timezone_set('UTC');
+
+$host = env_value('DB_HOST', '');
 $port = env_value('DB_PORT', '3306');
-$dbname = env_value('DB_NAME', 'silip_munti');
-$username = env_value('DB_USERNAME', 'root');
+$dbname = env_value('DB_NAME', '');
+$username = env_value('DB_USERNAME', '');
 $password = env_value('DB_PASSWORD', '');
 
 if (
@@ -35,6 +38,10 @@ try {
             PDO::ATTR_STRINGIFY_FETCHES => false
         ]
     );
+
+    // Standardize MySQL session timezone to UTC.
+    $pdo->exec("SET SESSION time_zone = '+00:00'");
+
 } catch (PDOException $e) {
     error_log($e->getMessage());
     http_response_code(500);
@@ -44,10 +51,13 @@ try {
 
 // SILIPMUNTI_SYSTEM_GATE_V1
 require_once __DIR__ . '/../system/core.php';
+
 try {
     sm_runtime_gate($pdo);
 } catch (Throwable $exception) {
     error_log('System gate: ' . $exception->getMessage());
-    sm_unavailable(defined('SM_FRONTEND_GATEWAY'), 'SilipMunti is temporarily unavailable. Please try again shortly.');
+    sm_unavailable(
+        defined('SM_FRONTEND_GATEWAY'),
+        'SilipMunti is temporarily unavailable. Please try again shortly.'
+    );
 }
-

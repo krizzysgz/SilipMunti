@@ -21,7 +21,7 @@
     try {
       if (manual) feedback("Checking system status…");
       const response = await fetch(
-        `${window.SilipMuntiPaths.base}/backend/system/status.php`,
+        `${window.SilipMuntiPaths.base}/api/system/status`,
         {
           credentials: "same-origin",
           cache: "no-store",
@@ -53,7 +53,7 @@
         if (!result.data.enabled) {
           if (location.pathname.endsWith("/maintenance.html"))
             location.replace(
-              `${window.SilipMuntiPaths.base}/frontend/index.html`,
+              `${window.SilipMuntiPaths.base}/site/index.html`,
             );
           else location.reload();
         } else if (manual)
@@ -68,7 +68,7 @@
       )
         return;
       const responseSession = await fetch(
-        `${window.SilipMuntiPaths.base}/backend/auth/status.php`,
+        `${window.SilipMuntiPaths.base}/api/auth/status`,
         { credentials: "same-origin", cache: "no-store" },
       );
       if (!responseSession.ok) return;

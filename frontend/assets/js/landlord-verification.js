@@ -1,6 +1,6 @@
-const GET_DOCUMENTS_API = `${window.SilipMuntiPaths.base}/backend/landlord/get-documents.php`;
+const GET_DOCUMENTS_API = `${window.SilipMuntiPaths.base}/api/landlord/get-documents`;
 
-const UPLOAD_DOCUMENT_API = `${window.SilipMuntiPaths.base}/backend/landlord/upload-document.php`;
+const UPLOAD_DOCUMENT_API = `${window.SilipMuntiPaths.base}/api/landlord/upload-document`;
 
 const REQUIRED_DOCUMENTS = ["valid_id"];
 
@@ -21,7 +21,7 @@ const refreshButton = document.querySelector("#refresh-button");
 const addPropertyLink = document.querySelector("#add-property-link");
 const notificationCount = document.querySelector("#notification-count");
 
-const NOTIFICATIONS_API = `${window.SilipMuntiPaths.base}/backend/notifications/get-all.php?status=unread`;
+const NOTIFICATIONS_API = `${window.SilipMuntiPaths.base}/api/notifications/get-all?status=unread`;
 
 let currentDocuments = [];
 let currentLandlord = null;
@@ -215,12 +215,12 @@ async function loadCurrentUser() {
   const user = await window.SilipMuntiSession?.getCurrentUser();
 
   if (!user) {
-    window.location.href = `${window.SilipMuntiPaths.base}/frontend/pages/auth/login.html`;
+    window.location.href = `${window.SilipMuntiPaths.base}/site/pages/auth/login.html`;
     return null;
   }
 
   if (user.role !== "landlord") {
-    window.location.href = `${window.SilipMuntiPaths.base}/frontend/index.html`;
+    window.location.href = `${window.SilipMuntiPaths.base}/site/index.html`;
     return null;
   }
 

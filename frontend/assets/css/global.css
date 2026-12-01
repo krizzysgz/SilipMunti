@@ -1064,7 +1064,7 @@ site-navbar .mobile-menu-close {
   display: none;
 }
 
-@media (max-width: 1050px) and (min-width: 851px) {
+@media (max-width: 1050px) and (min-width: 961px) {
   site-navbar .navbar {
     width: calc(100% - 32px);
   }
@@ -1089,7 +1089,7 @@ site-navbar .mobile-menu-close {
   }
 }
 
-@media (max-width: 850px) {
+@media (max-width: 960px) {
   body.mobile-nav-open {
     overflow: hidden;
   }

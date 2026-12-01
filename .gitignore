@@ -1,3 +1,8 @@
 /.env
 /.env.*
 !/.env.example
+/silipmunti-private/*
+!/silipmunti-private/.htaccess
+/backend/.env
+/backend/.env.*
+!/backend/.env.example

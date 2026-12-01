@@ -5,6 +5,7 @@ header('Cache-Control: no-store');
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/gemini-client.php';
+require_once __DIR__ . '/../security/ai-rate-limit.php';
 require_once __DIR__ . '/conversation-router.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -537,7 +538,10 @@ function aiChatExecuteFunction(
     }
 }
 
-$data = json_decode(file_get_contents('php://input'), true);
+sm_limit_public_ai();
+$raw = file_get_contents('php://input', false, null, 65537);
+if ($raw === false || strlen($raw) > 65536) aiChatError('Request is too large.', 413);
+$data = json_decode($raw, true);
 
 if (!is_array($data)) {
     aiChatError('Invalid JSON data.', 400);

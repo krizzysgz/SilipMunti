@@ -7,7 +7,15 @@ header('Content-Type: application/json');
 require_once '../config/database.php';
 require_once '../middleware/auth.php';
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+    header('Allow: GET');
+    http_response_code(405);
+    echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+    exit;
+}
 $admin = require_role($pdo, ['admin']);
+// Authentication and CSRF checks completed; this read does not mutate session state.
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
 $status = $_GET['verification_status'] ?? '';
 $documentType = $_GET['document_type'] ?? '';

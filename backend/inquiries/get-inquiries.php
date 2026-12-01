@@ -4,8 +4,8 @@ require_once __DIR__ . '/../config/public-url.php';
 
 header('Content-Type: application/json');
 
-require_once '../config/database.php';
-require_once '../middleware/auth.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../middleware/auth.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 $user = require_role($pdo, ['renter', 'landlord']);
+// Authentication and CSRF checks completed; this read does not mutate session state.
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
 $sql = "
     SELECT
@@ -34,20 +36,8 @@ $sql = "
         landlord.id AS landlord_id,
         CONCAT(landlord.first_name, ' ', landlord.last_name) AS landlord_name,
         landlord.profile_picture AS landlord_profile_picture,
-        (
-            SELECT m.message_text
-            FROM messages m
-            WHERE m.inquiry_id = i.id
-            ORDER BY m.created_at DESC, m.id DESC
-            LIMIT 1
-        ) AS last_message,
-        (
-            SELECT m.created_at
-            FROM messages m
-            WHERE m.inquiry_id = i.id
-            ORDER BY m.created_at DESC, m.id DESC
-            LIMIT 1
-        ) AS last_message_at,
+        latest.message_text AS last_message,
+        latest.created_at AS last_message_at,
         (
             SELECT COUNT(*)
             FROM messages m
@@ -62,6 +52,10 @@ $sql = "
         ON renter.id = i.renter_id
     INNER JOIN users landlord
         ON landlord.id = l.landlord_id
+    LEFT JOIN messages latest ON latest.id = (
+        SELECT m.id FROM messages m WHERE m.inquiry_id = i.id
+        ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+    )
     WHERE i.deleted_at IS NULL
 ";
 
@@ -87,14 +81,17 @@ $stmt->execute($params);
 
 $inquiries = $stmt->fetchAll();
 
-$imageStmt = $pdo->prepare("
-    SELECT image_path
-    FROM listing_images
-    WHERE listing_id = :listing_id
-        AND deleted_at IS NULL
-    ORDER BY id ASC
-    LIMIT 1
-");
+$primaryImages = [];
+$listingIds = array_values(array_unique(array_map('intval', array_column($inquiries, 'listing_id'))));
+foreach (array_chunk($listingIds, 500) as $ids) {
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $imageStmt = $pdo->prepare("SELECT listing_id, MIN(id) AS id FROM listing_images
+        WHERE listing_id IN ($placeholders) AND deleted_at IS NULL GROUP BY listing_id");
+    $imageStmt->execute($ids);
+    while ($image = $imageStmt->fetch()) {
+        $primaryImages[(int) $image['listing_id']] = sm_listing_image_url($image['id']);
+    }
+}
 
 $profilePictureUrl = static function ($path) {
     $path = trim((string) $path);
@@ -108,15 +105,7 @@ $profilePictureUrl = static function ($path) {
 };
 
 foreach ($inquiries as &$inquiry) {
-    $imageStmt->execute([
-        'listing_id' => $inquiry['listing_id']
-    ]);
-
-    $image = $imageStmt->fetch();
-
-    $inquiry['primary_image'] = $image
-        ? sm_public_url('backend/') . $image['image_path']
-        : null;
+    $inquiry['primary_image'] = $primaryImages[(int) $inquiry['listing_id']] ?? null;
 
     if ($user['role'] === 'renter') {
         $inquiry['other_user'] = [

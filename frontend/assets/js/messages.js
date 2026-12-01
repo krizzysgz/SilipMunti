@@ -1,17 +1,17 @@
-const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
+const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
 
 const endpoints = {
-  user: `${API_ROOT}/auth/user.php`,
-  inquiries: `${API_ROOT}/inquiries/get-inquiries.php`,
-  messages: `${API_ROOT}/inquiries/get-messages.php`,
-  sendMessage: `${API_ROOT}/inquiries/send-message.php`,
-  markRead: `${API_ROOT}/inquiries/mark-messages-read.php`,
-  updateStatus: `${API_ROOT}/inquiries/update-status.php`,
+  user: `${API_ROOT}/auth/user`,
+  inquiries: `${API_ROOT}/inquiries/get-inquiries`,
+  messages: `${API_ROOT}/inquiries/get-messages`,
+  sendMessage: `${API_ROOT}/inquiries/send-message`,
+  markRead: `${API_ROOT}/inquiries/mark-messages-read`,
+  updateStatus: `${API_ROOT}/inquiries/update-status`,
 };
 
-const DEFAULT_PROFILE = `${window.SilipMuntiPaths.base}/frontend/assets/images/default-profile.svg`;
+const DEFAULT_PROFILE = `${window.SilipMuntiPaths.base}/site/assets/images/default-profile.svg`;
 
-const DEFAULT_PROPERTY = `${window.SilipMuntiPaths.base}/frontend/assets/images/property-placeholder.svg`;
+const DEFAULT_PROPERTY = `${window.SilipMuntiPaths.base}/site/assets/images/property-placeholder.svg`;
 
 const messagesApp = document.querySelector("#messages-app");
 const conversationPanel = document.querySelector("#conversation-panel");
@@ -101,6 +101,7 @@ let activeFilter = "all";
 let searchTerm = "";
 let conversationInterval = null;
 let messageInterval = null;
+let conversationRequestActive = false;
 let isLoadingMessages = false;
 let isSendingMessage = false;
 let replyingToMessage = null;
@@ -121,7 +122,7 @@ async function apiRequest(url, options = {}) {
   const result = await response.json();
 
   if (response.status === 401) {
-    window.location.href = `${window.SilipMuntiPaths.base}/frontend/pages/auth/login.html`;
+    window.location.href = `${window.SilipMuntiPaths.base}/site/pages/auth/login.html`;
     throw new Error("You must log in first.");
   }
 
@@ -146,6 +147,7 @@ function escapeHtml(value) {
 }
 
 function setSafeImage(image, source, fallback) {
+  if (!image) return;
   image.onerror = () => {
     image.onerror = null;
     image.src = fallback;
@@ -443,9 +445,11 @@ function renderConversations() {
 }
 
 async function loadCurrentUser() {
-  const result = await apiRequest(endpoints.user);
-
-  currentUser = result.data.user;
+  currentUser = await window.SilipMuntiSession?.getCurrentUser();
+  if (!currentUser || !["renter", "landlord"].includes(currentUser.role)) {
+    window.SilipMuntiSession?.redirectToLogin();
+    throw new Error("Sign in to access messages.");
+  }
 
   const profilePicture = createProfileUrl(currentUser.profile_picture);
 
@@ -455,6 +459,8 @@ async function loadCurrentUser() {
 async function loadConversations(options = {}) {
   const preserveState = options.preserveState === true;
 
+  if (!currentUser || conversationRequestActive) return;
+  conversationRequestActive = true;
   if (!preserveState) {
     showConversationState("loading");
   }
@@ -500,7 +506,7 @@ async function loadConversations(options = {}) {
     if (!preserveState) {
       showConversationState("error", error.message);
     }
-  }
+  } finally { conversationRequestActive = false; }
 }
 
 function updateUrlInquiry(inquiryId) {
@@ -568,7 +574,7 @@ function updateChatInformation(messageData = null) {
     activeInquiry.availability_status ||
     "available";
 
-  const detailsUrl = `${window.SilipMuntiPaths.base}/frontend/pages/properties/details.html?id=${listingId}`;
+  const detailsUrl = `${window.SilipMuntiPaths.base}/site/pages/properties/details.html?id=${listingId}`;
 
   const userPicture = getOtherUserPicture(activeInquiry, otherUser);
 
@@ -888,7 +894,7 @@ async function markMessagesRead(refreshList = true) {
       });
     }
   } catch (error) {
-    console.error(error);
+    console.error("SilipMunti request or rendering failed.");
   }
 }
 
@@ -1067,7 +1073,7 @@ function startConversationPolling() {
         preserveState: true,
       });
     }
-  }, 10000);
+  }, 30000);
 }
 
 function stopConversationPolling() {
@@ -1167,6 +1173,19 @@ reopenInquiryButton.addEventListener("click", () => {
 
 closeInformationPanelButton.addEventListener("click", closeInformationPanel);
 
+document
+  .querySelector("#information-backdrop")
+  ?.addEventListener("click", closeInformationPanel);
+
+document.addEventListener("keydown", (event) => {
+  if (
+    event.key === "Escape" &&
+    messagesApp.classList.contains("information-visible")
+  ) {
+    closeInformationPanel();
+  }
+});
+
 chatUserName.addEventListener("click", openInformationPanel);
 chatUserPicture.addEventListener("click", openInformationPanel);
 
@@ -1199,4 +1218,10 @@ async function initializeMessages() {
   }
 }
 
+window.addEventListener("silipmunti:session-expired", () => {
+  stopConversationPolling();
+  stopMessagePolling();
+  currentUser = null;
+  window.SilipMuntiSession?.redirectToLogin();
+});
 initializeMessages();

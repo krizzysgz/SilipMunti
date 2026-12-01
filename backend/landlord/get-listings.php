@@ -17,6 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 $landlord = require_role($pdo, ['landlord']);
+// Authentication and CSRF checks completed; this read does not mutate session state.
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
 try {
     $getListings = $pdo->prepare(
@@ -88,7 +90,7 @@ try {
         $imagesByListing[$listingId][] = [
             'id' => (int) $image['id'],
             'image_url' =>
-                $backendUrl . '/' . $image['image_path'],
+                sm_listing_image_url($image['id']),
             'uploaded_at' => $image['uploaded_at']
         ];
     }

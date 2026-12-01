@@ -1375,3 +1375,76 @@ button {
     display: none;
   }
 }
+
+/* Conversation details: responsive drawer, scoped to Messages. */
+#messages-app > .information-backdrop {
+  display: none;
+}
+
+@media (max-width: 1200px) {
+  #messages-app {
+    position: relative;
+    isolation: isolate;
+  }
+
+  #messages-app.information-visible > .information-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(15, 23, 42, 0.42);
+  }
+
+  #messages-app > #information-panel {
+    z-index: 40;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 760px) {
+  #information-panel .information-user {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 8px 22px;
+    text-align: center;
+  }
+
+  #information-panel #information-user-picture {
+    display: block;
+    position: static;
+    float: none;
+    flex: 0 0 auto;
+    width: 82px;
+    height: 82px;
+    margin: 0 auto;
+    align-self: center;
+    object-fit: cover;
+  }
+
+  #information-panel .information-user h2 {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  #information-panel .information-row > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  #information-panel #information-property-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+}

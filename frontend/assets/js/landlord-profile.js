@@ -1,10 +1,19 @@
 (() => {
   "use strict";
 
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
   const DEFAULT_PROFILE = `${FRONTEND_ROOT}/assets/images/default-profile.svg`;
   const PROPERTY_PLACEHOLDER = `${FRONTEND_ROOT}/assets/images/property-placeholder.svg`;
+
+  const endpoints = {
+    getFavorites: `${API_ROOT}/renter/get-favorites`,
+    addFavorite: `${API_ROOT}/renter/add-favorite`,
+    removeFavorite: `${API_ROOT}/renter/remove-favorite`,
+  };
+  const favoriteListingIds = new Set();
+  const pendingFavoriteIds = new Set();
+  let currentUser = null;
 
   const profileCard = document.querySelector("#landlord-profile-card");
   const profileMessage = document.querySelector("#landlord-profile-message");
@@ -216,7 +225,7 @@
         }
       } catch (error) {
         if (error.name !== "AbortError") {
-          console.error("Unable to share profile:", error);
+          console.error("Unable to share profile:");
         }
       }
     });
@@ -336,18 +345,207 @@
     });
   }
 
-  function createPropertyCard(listing) {
-    const card = document.createElement("a");
-    card.className = "public-property-card";
-    card.href = `${FRONTEND_ROOT}/pages/properties/details.html?id=${encodeURIComponent(listing.id)}`;
+  function parseListData(value) {
+    if (Array.isArray(value)) return value;
+    if (typeof value !== "string" || value.trim() === "") return [];
 
-    const imageWrap = document.createElement("div");
-    imageWrap.className = "public-property-image";
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+  }
+
+  function getListingImage(listing) {
+    return (
+      listing.primary_image ||
+      listing.image_url ||
+      listing.images?.[0]?.image_url ||
+      `${FRONTEND_ROOT}/assets/images/property-placeholder.svg`
+    );
+  }
+
+  async function loadFavoriteListingIds() {
+    favoriteListingIds.clear();
+
+    if (!currentUser || currentUser.role !== "renter") return;
+
+    try {
+      const response = await fetch(endpoints.getFavorites, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const result = await response.json();
+      const favorites = result.data?.favorites ?? [];
+
+      if (response.ok && result.success && Array.isArray(favorites)) {
+        favorites.forEach((favorite) => {
+          favoriteListingIds.add(Number(favorite.listing_id));
+        });
+      }
+    } catch (error) {
+      
+    }
+  }
+
+  function updateFavoriteButton(button, listingId) {
+    button.disabled = pendingFavoriteIds.has(Number(listingId));
+    const isFavorite = favoriteListingIds.has(Number(listingId));
+    button.classList.toggle("active", isFavorite);
+    button.setAttribute("aria-pressed", String(isFavorite));
+    button.innerHTML = isFavorite
+      ? '<i class="fa-solid fa-heart"></i>'
+      : '<i class="fa-regular fa-heart"></i>';
+    button.setAttribute(
+      "aria-label",
+      isFavorite ? "Remove from favorites" : "Add to favorites",
+    );
+  }
+
+  async function toggleFavorite(listingId, button) {
+    if (!currentUser) {
+      window.SilipMuntiSession?.showLoginPrompt({
+        title: "Save this property",
+        message:
+          "Sign in using a renter account to add this rental to your favorites.",
+      });
+      return;
+    }
+
+    if (currentUser.role !== "renter") {
+      await window.SilipModal.warning({
+        title: "Renter account required",
+        message: "Only renter accounts can save properties.",
+      });
+      return;
+    }
+
+    const normalizedListingId = Number(listingId);
+    if (pendingFavoriteIds.has(normalizedListingId)) return;
+    pendingFavoriteIds.add(normalizedListingId);
+    document
+      .querySelectorAll(
+        `.favorite-button[data-listing-id="${normalizedListingId}"]`,
+      )
+      .forEach((item) => {
+        item.disabled = true;
+      });
+    const isFavorite = favoriteListingIds.has(normalizedListingId);
+
+    button.disabled = true;
+
+    try {
+      if (!window.SilipMuntiSession?.secureFetch) {
+        throw new Error(
+          "Request security is unavailable. Refresh the page and try again.",
+        );
+      }
+
+      const response = await window.SilipMuntiSession.secureFetch(
+        isFavorite ? endpoints.removeFavorite : endpoints.addFavorite,
+        {
+          method: isFavorite ? "DELETE" : "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ listing_id: normalizedListingId }),
+        },
+      );
+      const result = await response.json();
+
+      if (response.status === 401) {
+        currentUser = null;
+        window.SilipMuntiSession?.showLoginPrompt({
+          title: "Your session has ended",
+          message: "Sign in again to update your saved properties.",
+        });
+        return;
+      }
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to update favorite.");
+      }
+
+      if (isFavorite) {
+        favoriteListingIds.delete(normalizedListingId);
+      } else {
+        favoriteListingIds.add(normalizedListingId);
+      }
+
+      document
+        .querySelectorAll(
+          `.favorite-button[data-listing-id="${normalizedListingId}"]`,
+        )
+        .forEach((item) => updateFavoriteButton(item, normalizedListingId));
+    } catch (error) {
+      await window.SilipModal.error({
+        title: "Favorite not updated",
+        message: error.message || "Unable to update favorite.",
+      });
+    } finally {
+      pendingFavoriteIds.delete(normalizedListingId);
+      button.disabled = false;
+      document
+        .querySelectorAll(
+          `.favorite-button[data-listing-id="${normalizedListingId}"]`,
+        )
+        .forEach((item) => updateFavoriteButton(item, normalizedListingId));
+    }
+  }
+
+  function createInformationItem(iconClass, text) {
+    const item = document.createElement("span");
+    const icon = document.createElement("i");
+    const label = document.createElement("span");
+
+    icon.className = iconClass;
+    label.textContent = text;
+
+    item.append(icon, label);
+
+    return item;
+  }
+
+  function createPropertyVerificationBadge(listing) {
+    if (listing.property_verified == null) return null;
+    const verified =
+      listing.property_verified === true ||
+      listing.property_verified === 1 ||
+      listing.property_verified === "1";
+    const badge = document.createElement("span");
+    badge.className = `sm-property-verification ${verified ? "is-verified" : "is-unverified"}`;
+    const icon = document.createElement("i");
+    icon.className = verified
+      ? "fa-solid fa-shield-halved"
+      : "fa-solid fa-circle-info";
+    icon.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.textContent = verified ? "Property Verified" : "Property Unverified";
+    badge.append(icon, label);
+    badge.title = verified
+      ? "Supporting ownership or authority-to-rent document approved by SilipMunti. This is not a guarantee of legal ownership."
+      : "No approved ownership or authority-to-rent document. The listing may still be approved for publication.";
+    return badge;
+  }
+
+  function createPropertyCard(listing) {
+    const article = document.createElement("article");
+    article.className = "property-card";
+
+    const detailsUrl = `${FRONTEND_ROOT}/pages/properties/details.html?id=${encodeURIComponent(listing.id)}`;
+
+    const imageWrapper = document.createElement("div");
+    imageWrapper.className = "property-image-wrapper";
 
     const image = document.createElement("img");
-    image.src = listing.primary_image || PROPERTY_PLACEHOLDER;
+    image.className = "property-image";
+    image.src = getListingImage(listing);
     image.alt = listing.title || "Rental property";
     image.loading = "lazy";
+
     image.addEventListener(
       "error",
       () => {
@@ -356,49 +554,171 @@
       { once: true },
     );
 
-    const type = document.createElement("span");
-    type.textContent = listing.rental_type || "Rental";
-    imageWrap.append(image, type);
+    const typeBadge = document.createElement("span");
+    typeBadge.className = "property-type-badge";
+    typeBadge.textContent = listing.rental_type || "Rental";
+
+    const favoriteButton = document.createElement("button");
+    favoriteButton.type = "button";
+    favoriteButton.className = "favorite-button";
+    favoriteButton.dataset.listingId = listing.id;
+
+    updateFavoriteButton(favoriteButton, listing.id);
+
+    favoriteButton.addEventListener("click", async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      await toggleFavorite(listing.id, favoriteButton);
+    });
+
+    const verificationBadge = createPropertyVerificationBadge(listing);
+    if (verificationBadge) imageWrapper.appendChild(verificationBadge);
 
     const content = document.createElement("div");
-    content.className = "public-property-content";
+    content.className = "property-card-content";
 
     const price = document.createElement("p");
-    price.className = "public-property-price";
-    price.textContent = `${formatPrice(listing.price)} / month`;
+    price.className = "property-price";
+    price.innerHTML = `${formatPrice(listing.price)} <span>/ month</span>`;
+
+    const titleLink = document.createElement("a");
+    titleLink.className = "property-card-link";
+    titleLink.href = detailsUrl;
 
     const title = document.createElement("h3");
+    title.className = "property-title";
     title.textContent = listing.title || "Untitled property";
 
+    titleLink.appendChild(title);
+
     const location = document.createElement("p");
-    location.className = "public-property-location";
-    location.innerHTML =
-      '<i class="fa-solid fa-location-dot" aria-hidden="true"></i>';
+    location.className = "property-location";
+
+    const locationIcon = document.createElement("i");
+    locationIcon.className = "fa-solid fa-location-dot";
+
     const locationText = document.createElement("span");
     locationText.textContent = [listing.barangay, listing.city]
       .filter(Boolean)
       .join(", ");
-    location.appendChild(locationText);
 
-    const details = document.createElement("div");
-    details.className = "public-property-details";
-    const bedrooms =
+    location.append(locationIcon, locationText);
+
+    const information = document.createElement("div");
+    information.className = "property-information";
+
+    const bedroomText =
       Number(listing.bedroom_no) === 0
         ? "Studio"
-        : `${Number(listing.bedroom_no) || 0} bedroom${Number(listing.bedroom_no) === 1 ? "" : "s"}`;
-    details.innerHTML = `
-      <span><i class="fa-solid fa-bed" aria-hidden="true"></i>${bedrooms}</span>
-      <span><i class="fa-solid fa-users" aria-hidden="true"></i>Up to ${Number(listing.occupancy_limit) || 0}</span>
-    `;
+        : `${listing.bedroom_no ?? 0} ${
+            Number(listing.bedroom_no) === 1 ? "bedroom" : "bedrooms"
+          }`;
 
-    const action = document.createElement("span");
-    action.className = "public-property-action";
-    action.innerHTML =
-      'View property details <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>';
+    information.appendChild(
+      createInformationItem("fa-solid fa-bed", bedroomText),
+    );
 
-    content.append(price, title, location, details, action);
-    card.append(imageWrap, content);
-    return card;
+    if (
+      listing.occupancy_limit !== null &&
+      listing.occupancy_limit !== undefined
+    ) {
+      information.appendChild(
+        createInformationItem(
+          "fa-solid fa-users",
+          `Up to ${listing.occupancy_limit}`,
+        ),
+      );
+    }
+
+    if (listing.listing_size !== null && listing.listing_size !== undefined) {
+      information.appendChild(
+        createInformationItem(
+          "fa-solid fa-ruler-combined",
+          `${listing.listing_size} m²`,
+        ),
+      );
+    }
+
+    const description = document.createElement("p");
+    description.className = "property-description";
+    description.textContent =
+      listing.description || "No description available.";
+
+    const divider = document.createElement("hr");
+    divider.className = "property-divider";
+
+    const amenitiesList = document.createElement("ul");
+    amenitiesList.className = "property-amenities";
+
+    const amenities = parseListData(listing.amenities).slice(0, 4);
+
+    if (amenities.length === 0) {
+      const item = document.createElement("li");
+      item.textContent = "No amenities listed";
+      amenitiesList.appendChild(item);
+    } else {
+      amenities.forEach((amenity) => {
+        const item = document.createElement("li");
+        item.textContent = amenity;
+        amenitiesList.appendChild(item);
+      });
+    }
+
+    content.append(
+      price,
+      titleLink,
+      location,
+      information,
+      description,
+      divider,
+      amenitiesList,
+    );
+
+    imageWrapper.append(image, typeBadge, favoriteButton);
+
+    article.append(imageWrapper, content);
+
+    return article;
+  }
+
+  function showListingsLoading() {
+    listingsGrid.setAttribute("aria-busy", "true");
+    listingsMessage.classList.add("hidden");
+    if (!listingsGrid.querySelector(".landlord-listing-skeleton")) {
+      listingsGrid.innerHTML = Array.from(
+        { length: 4 },
+        () => `
+<article class="property-card landlord-listing-skeleton" aria-hidden="true">
+  <div class="property-image-wrapper landlord-skeleton-block"></div>
+  <div class="property-card-content">
+    <div class="landlord-skeleton-line" data-width="48"></div>
+    <div class="landlord-skeleton-line" data-width="92"></div>
+    <div class="landlord-skeleton-line" data-width="72"></div>
+    <div class="landlord-skeleton-line" data-width="64"></div>
+    <div class="landlord-skeleton-line" data-width="85"></div>
+    <div class="landlord-skeleton-line" data-width="95"></div>
+    <hr class="property-divider" />
+    <div class="landlord-skeleton-line" data-width="55"></div>
+  </div>
+</article>
+      `,
+      ).join("");
+    }
+  }
+
+  function finishListingsLoading() {
+    listingsGrid
+      .querySelectorAll(".landlord-listing-skeleton")
+      .forEach((card) => card.remove());
+    listingsGrid.setAttribute("aria-busy", "false");
+  }
+
+  function showListingsError(message) {
+    listingsGrid.replaceChildren();
+    finishListingsLoading();
+    listingsMessage.textContent = message;
+    listingsMessage.classList.remove("hidden");
   }
 
   function renderListings(listings, total) {
@@ -427,21 +747,23 @@
   }
 
   async function initialize() {
+    showListingsLoading();
     const landlordId = getLandlordId();
 
     if (!landlordId) {
       showProfileMessage("The landlord link is invalid.");
       listingsSummary.textContent = "No properties to display.";
+      showListingsError("The landlord link is invalid.");
       return;
     }
 
     try {
       const [profileResult, listingsResult] = await Promise.all([
         getJson(
-          `${API_ROOT}/landlord/get-one.php?id=${encodeURIComponent(landlordId)}`,
+          `${API_ROOT}/landlord/get-one?id=${encodeURIComponent(landlordId)}`,
         ),
         getJson(
-          `${API_ROOT}/listings/get-all.php?landlord_id=${encodeURIComponent(landlordId)}&limit=48`,
+          `${API_ROOT}/listings/get-all?landlord_id=${encodeURIComponent(landlordId)}&limit=48`,
         ),
       ]);
 
@@ -452,6 +774,12 @@
       renderProfile(landlord, ratingSummary);
       renderAbout(landlord);
       renderReviews(ratingSummary, reviews);
+      try {
+        currentUser = await window.SilipMuntiSession?.getCurrentUser?.();
+        await loadFavoriteListingIds();
+      } catch (error) {
+        currentUser = null;
+      }
       renderListings(
         listingsResult.data?.listings || [],
         listingsResult.data?.total || 0,
@@ -459,6 +787,11 @@
     } catch (error) {
       showProfileMessage(error.message || "Unable to load this landlord.");
       listingsSummary.textContent = "Unable to load verified properties.";
+      showListingsError(
+        "Unable to load verified properties. Please refresh the page.",
+      );
+    } finally {
+      finishListingsLoading();
     }
   }
 

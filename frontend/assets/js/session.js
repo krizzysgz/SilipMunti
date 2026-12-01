@@ -1,15 +1,42 @@
-const SESSION_STATUS_API = `${window.SilipMuntiPaths.base}/backend/auth/status.php`;
-const LOGOUT_API = `${window.SilipMuntiPaths.base}/backend/auth/logout.php`;
-const CSRF_TOKEN_API = `${window.SilipMuntiPaths.base}/backend/auth/csrf-token.php`;
+const SESSION_STATUS_API = `${window.SilipMuntiPaths.base}/api/auth/status`;
+const LOGOUT_API = `${window.SilipMuntiPaths.base}/api/auth/logout`;
+const CSRF_TOKEN_API = `${window.SilipMuntiPaths.base}/api/auth/csrf-token`;
 
-const FRONTEND_BASE = `${window.SilipMuntiPaths.base}/frontend`;
-const BACKEND_BASE = `${window.SilipMuntiPaths.base}/backend`;
+const FRONTEND_BASE = `${window.SilipMuntiPaths.base}/site`;
+const BACKEND_BASE = `${window.SilipMuntiPaths.base}/api`;
 
 const LOGIN_RETURN_KEY = "silip_munti_redirect";
 
 let cachedUser = null;
 let sessionLoaded = false;
 let sessionRequest = null;
+let pageBootstrap = null;
+try {
+  const node = document.querySelector('meta[name="sm-page-bootstrap"]');
+  if (node) {
+    pageBootstrap = JSON.parse(node.content);
+    node.remove();
+    if (Object.prototype.hasOwnProperty.call(pageBootstrap, "session")) {
+      cachedUser = pageBootstrap.session;
+      sessionLoaded = true;
+    }
+  }
+} catch (_) { pageBootstrap = null; }
+function invalidateSession() {
+  const wasAuthenticated = !!cachedUser;
+  cachedUser = null;
+  if (pageBootstrap) pageBootstrap.session = null;
+  sessionLoaded = true;
+  clearCsrfToken();
+  if (wasAuthenticated) {
+    updateUserInterface(null);
+    window.dispatchEvent(new CustomEvent("silipmunti:session-expired"));
+  }
+}
+async function observeSessionResponse(response, url) {
+  if (response.status === 401 && isSilipMuntiBackendUrl(url)) invalidateSession();
+  return response;
+}
 let cachedCsrfToken = null;
 let csrfTokenRequest = null;
 
@@ -97,7 +124,7 @@ async function secureFetch(url, options = {}) {
   };
 
   if (isSafeRequestMethod(method)) {
-    return fetch(url, requestOptions);
+    return observeSessionResponse(await fetch(url, requestOptions), url);
   }
 
   if (!isSilipMuntiBackendUrl(url)) {
@@ -125,7 +152,7 @@ async function secureFetch(url, options = {}) {
     response = await sendRequest(true);
   }
 
-  return response;
+  return observeSessionResponse(response, url);
 }
 
 async function getCurrentUser(forceRefresh = false) {
@@ -133,7 +160,7 @@ async function getCurrentUser(forceRefresh = false) {
     return cachedUser;
   }
 
-  if (!forceRefresh && sessionRequest) {
+  if (sessionRequest) {
     return sessionRequest;
   }
 
@@ -148,13 +175,15 @@ async function getCurrentUser(forceRefresh = false) {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        cachedUser = null;
+        invalidateSession();
         return null;
       }
 
-      cachedUser = result.data?.authenticated
-        ? (result.data?.user ?? null)
-        : null;
+      if (!result.data?.authenticated || !result.data?.user) {
+        invalidateSession();
+        return null;
+      }
+      cachedUser = result.data.user;
 
       return cachedUser;
     } catch (error) {
@@ -422,7 +451,7 @@ function initializeProfileDropdown() {
 
   const profileDropdown = document.querySelector("#profile-dropdown");
 
-  if (!profileButton || !profileDropdown) {
+  if (!profileButton || !profileDropdown || profileButton.closest("site-navbar")) {
     return;
   }
 
@@ -486,7 +515,9 @@ async function logoutUser() {
 function initializeLogout() {
   const logoutButton = document.querySelector("#logout-button");
 
-  logoutButton?.addEventListener("click", logoutUser);
+  if (logoutButton && !logoutButton.closest("site-navbar, landlord-sidebar, admin-sidebar")) {
+    logoutButton.addEventListener("click", logoutUser);
+  }
 }
 
 async function initializeSessionInterface() {
@@ -510,6 +541,13 @@ async function initializeSessionInterface() {
 
 window.SilipMuntiSession = {
   getCurrentUser,
+  invalidateSession,
+  getPageData: (key) => pageBootstrap?.home?.[key] ?? null,
+  takePageData: (key) => {
+    const data = pageBootstrap?.home?.[key] ?? null;
+    if (pageBootstrap?.home) delete pageBootstrap.home[key];
+    return data;
+  },
   getCsrfToken,
   clearCsrfToken,
   secureFetch,

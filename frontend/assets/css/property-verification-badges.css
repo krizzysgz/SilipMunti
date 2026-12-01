@@ -61,3 +61,31 @@
     padding: 6px 9px;
   }
 }
+/* Compact verification badge for mobile cards */
+@media (max-width: 767px) {
+  .property-image-wrapper .sm-property-verification {
+    top: 8px;
+    left: 6px;
+    right: auto;
+    font-size: 8px;
+    padding: 4px 5px;
+    gap: 3px;
+    line-height: 1.2;
+    max-width: calc(100% - 58px);
+    box-sizing: border-box;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .property-image-wrapper .sm-property-verification > i {
+    font-size: 8px;
+    flex-shrink: 0;
+  }
+
+  .property-image-wrapper .sm-property-verification > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

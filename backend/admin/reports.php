@@ -16,6 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 $admin = require_role($pdo, ['admin']);
+// Authentication and CSRF checks completed; this read does not mutate session state.
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
 function report_fail(string $message, int $status = 422): never
 {

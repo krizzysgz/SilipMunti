@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 $renter = require_role($pdo, ['renter']);
+// Authentication and CSRF checks completed; this read does not mutate session state.
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
 $stmt = $pdo->prepare("
     SELECT
@@ -61,16 +63,21 @@ $stmt->execute([
 
 $favorites = $stmt->fetchAll();
 
-$imageStmt = $pdo->prepare("
-    SELECT
-        id,
-        image_path,
-        uploaded_at
-    FROM listing_images
-    WHERE listing_id = :listing_id
-        AND deleted_at IS NULL
-    ORDER BY id ASC
-");
+$imagesByListing = [];
+$listingIds = array_values(array_unique(array_map('intval', array_column($favorites, 'listing_id'))));
+foreach (array_chunk($listingIds, 500) as $ids) {
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $imageStmt = $pdo->prepare("SELECT listing_id, id, uploaded_at FROM listing_images
+        WHERE listing_id IN ($placeholders) AND deleted_at IS NULL ORDER BY listing_id, id ASC");
+    $imageStmt->execute($ids);
+    while ($image = $imageStmt->fetch()) {
+        $listingId = (int) $image['listing_id'];
+        unset($image['listing_id']);
+        $image['id'] = (int) $image['id'];
+        $image['image_url'] = sm_listing_image_url($image['id']);
+        $imagesByListing[$listingId][] = $image;
+    }
+}
 
 foreach ($favorites as &$favorite) {
     $favorite['favorite_id'] = (int) $favorite['favorite_id'];
@@ -78,30 +85,7 @@ foreach ($favorites as &$favorite) {
     $favorite['rental_type_id'] = (int) $favorite['rental_type_id'];
     $favorite['price'] = (float) $favorite['price'];
 
-    $imageStmt->execute([
-        'listing_id' => $favorite['listing_id']
-    ]);
-
-    $images = $imageStmt->fetchAll();
-
-    foreach ($images as &$image) {
-        $image['id'] = (int) $image['id'];
-        $imagePath = $image['image_path'];
-
-        if (
-            preg_match('/^https?:\/\//i', $imagePath)
-            || str_starts_with($imagePath, '/')
-        ) {
-            $image['image_url'] = $imagePath;
-        } else {
-            $image['image_url'] =
-                sm_public_url('backend/') . ltrim($imagePath, '/');
-        }
-
-        unset($image['image_path']);
-    }
-
-    unset($image);
+    $images = $imagesByListing[$favorite['listing_id']] ?? [];
 
     $favorite['images'] = $images;
     $favorite['primary_image'] = $images[0]['image_url'] ?? null;

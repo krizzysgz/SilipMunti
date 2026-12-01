@@ -8,9 +8,9 @@ class AdminSidebar extends HTMLElement {
     this.innerHTML = `
       <aside class="admin-sidebar" id="admin-sidebar">
         <div class="admin-sidebar-header">
-          <a href="${window.SilipMuntiPaths.base}/frontend/index.html" class="admin-logo">
+          <a href="${window.SilipMuntiPaths.base}/site/index.html" class="admin-logo">
             <img
-              src="${window.SilipMuntiPaths.base}/frontend/assets/images/SilipMunti.png"
+              src="${window.SilipMuntiPaths.base}/site/assets/images/SilipMunti.png"
               alt="SilipMunti logo"
             />
           </a>
@@ -25,18 +25,19 @@ class AdminSidebar extends HTMLElement {
         </div>
 
         <nav class="admin-navigation" aria-label="Admin navigation">
-          <span class="admin-nav-label">GENERAL</span>
+          <span class="admin-nav-label">Main</span>
 
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/admin/dashboard.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/admin/dashboard.html"
             class="admin-nav-link${isActive("dashboard")}"
           >
             <i class="fa-solid fa-table-columns"></i>
             <span>Dashboard</span>
           </a>
 
+          <span class="admin-nav-label sm-nav-group">Management</span>
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/admin/verifications.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/admin/verifications.html"
             class="admin-nav-link${isActive("verifications")}"
           >
             <i class="fa-solid fa-file-shield"></i>
@@ -45,15 +46,16 @@ class AdminSidebar extends HTMLElement {
           </a>
 
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/admin/listings.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/admin/listings.html"
             class="admin-nav-link${isActive("listings")}"
           >
             <i class="fa-solid fa-building"></i>
             <span>Listings</span>
+            <span class="admin-count hidden" id="sidebar-pending-listings-count">0</span>
           </a>
 
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/admin/users.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/admin/users.html"
             class="admin-nav-link${isActive("users")}"
           >
             <i class="fa-solid fa-users"></i>
@@ -61,50 +63,42 @@ class AdminSidebar extends HTMLElement {
           </a>
 
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/admin/rental-types.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/admin/rental-types.html"
             class="admin-nav-link${isActive("rental-types")}"
           >
             <i class="fa-solid fa-tags"></i>
             <span>Rental Types</span>
           </a>
 
+          <span class="admin-nav-label sm-nav-group">Insights &amp; settings</span>
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/admin/reports.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/admin/reports.html"
             class="admin-nav-link${isActive("reports")}"
           >
             <i class="fa-solid fa-chart-column"></i>
             <span>Reports</span>
           </a>
           <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/admin/system-settings.html"
+            href="${window.SilipMuntiPaths.base}/site/pages/admin/system-settings.html"
             class="admin-nav-link${isActive("system-settings")}"
           >
             <i class="fa-solid fa-gear"></i>
             <span>System Settings</span>
           </a>
 
-          <span class="admin-nav-label account-label">ACCOUNT</span>
-
-          <a
-            href="${window.SilipMuntiPaths.base}/frontend/pages/profile/index.html"
-            class="admin-nav-link${isActive("profile")}"
-          >
-            <i class="fa-solid fa-user"></i>
-            <span>Profile</span>
-          </a>
-
-          <button
-            type="button"
-            class="admin-nav-link logout-link"
-            id="logout-button"
-          >
-            <i class="fa-solid fa-right-from-bracket"></i>
-            <span>Logout</span>
-          </button>
+          <a href="${window.SilipMuntiPaths.base}/site/pages/notifications/index.html" class="admin-nav-link${isActive("notifications")}"><i class="fa-solid fa-bell"></i><span>Notifications</span></a>
+          <span class="admin-nav-label account-label">Account</span>
+          <details class="sm-sidebar-profile"${activePage === "profile" ? " open" : ""}>
+            <summary class="sm-sidebar-profile-toggle"><i class="fa-solid fa-circle-user" aria-hidden="true"></i><span>Profile</span><i class="fa-solid fa-chevron-down sm-profile-chevron" aria-hidden="true"></i></summary>
+            <div class="sm-sidebar-profile-links">
+              <a href="${window.SilipMuntiPaths.base}/site/pages/profile/index.html" class="admin-nav-link${isActive("profile")}"><i class="fa-solid fa-user"></i><span>My profile</span></a>
+              <button type="button" class="admin-nav-link logout-link" id="logout-button"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></button>
+            </div>
+          </details>
         </nav>
 
         <div class="admin-sidebar-footer">
-          <a href="${window.SilipMuntiPaths.base}/frontend/index.html">
+          <a href="${window.SilipMuntiPaths.base}/site/index.html">
             <i class="fa-solid fa-arrow-left"></i>
             <span>Back to Website</span>
           </a>
@@ -129,7 +123,9 @@ if (!customElements.get("admin-sidebar")) {
 const SilipMuntiAdminShell = (() => {
   let initialized = false;
   let pendingCountRequest = null;
-  const pendingCountEndpoint = `${window.SilipMuntiPaths.base}/backend/admin/get-pending-verification-count.php`;
+  const pendingCountEndpoint = `${window.SilipMuntiPaths.base}/api/admin/get-pending-verification-count`;
+
+  const pendingListingCountEndpoint = `${window.SilipMuntiPaths.base}/api/admin/get-pending-listing-count`;
 
   function getToggleButton() {
     return document.querySelector("#admin-sidebar-toggle");
@@ -162,9 +158,25 @@ const SilipMuntiAdminShell = (() => {
     );
   }
 
-  function closeSidebar() {
+  function closeSidebar(restoreFocus = false) {
+    const wasOpen = document.body.classList.contains("admin-sidebar-open");
     document.body.classList.remove("admin-sidebar-open");
     updateAccessibility(false);
+    if (wasOpen && restoreFocus) getToggleButton()?.focus();
+  }
+
+  function trapSidebarFocus(event) {
+    if (event.key !== "Tab" || window.innerWidth > 960 || !document.body.classList.contains("admin-sidebar-open")) return;
+    const drawer = document.getElementById("admin-sidebar");
+    const items = [...(drawer?.querySelectorAll("a[href], button:not([disabled]), summary") || [])]
+      .filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== "hidden");
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !drawer.contains(document.activeElement))) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !drawer.contains(document.activeElement))) {
+      event.preventDefault(); first.focus();
+    }
   }
 
   function openSidebar() {
@@ -189,12 +201,20 @@ const SilipMuntiAdminShell = (() => {
   }
 
   function initialize() {
-    if (initialized) return;
+    if (initialized || !document.querySelector("admin-sidebar")) return;
     initialized = true;
 
     ensureBackdrop();
     updateAccessibility(false);
-    refreshPendingCount();
+    if (!document.querySelector("admin-sidebar[navigation-only]")) {
+      refreshPendingCount();
+      window.setInterval(() => {
+        if (!document.hidden) refreshPendingCount();
+      }, 60000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshPendingCount();
+      });
+    }
 
     document.addEventListener("click", (event) => {
       const target = event.target;
@@ -207,7 +227,7 @@ const SilipMuntiAdminShell = (() => {
 
       if (target.closest("#admin-sidebar-close")) {
         event.preventDefault();
-        closeSidebar();
+        closeSidebar(true);
         return;
       }
 
@@ -244,8 +264,9 @@ const SilipMuntiAdminShell = (() => {
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
-        closeSidebar();
+        closeSidebar(true);
       }
+      trapSidebarFocus(event);
     });
 
     window.addEventListener("resize", () => {
@@ -269,28 +290,50 @@ const SilipMuntiAdminShell = (() => {
     element.classList.toggle("hidden", count < 1);
   }
 
-  async function refreshPendingCount() {
+  function setPendingListingsCount(value) {
+    const count = Number(value);
+    if (!Number.isSafeInteger(count) || count < 0 || value == null) return;
+    const badge = document.querySelector("#sidebar-pending-listings-count");
+    if (badge) {
+      badge.textContent = count > 99 ? "99+" : String(count);
+      badge.classList.toggle("hidden", count === 0);
+    }
+    const tab = document.querySelector("#pending-listings-count");
+    if (tab) tab.textContent = String(count);
+  }
+
+  async function refreshPendingCount(force = false) {
     if (!document.querySelector("#pending-count")) return;
-    if (pendingCountRequest) return pendingCountRequest;
+    const user = await window.SilipMuntiSession?.getCurrentUser();
+    if (user?.role !== "admin") return;
+    if (pendingCountRequest) {
+      if (!force) return pendingCountRequest;
+      await pendingCountRequest;
+      return refreshPendingCount();
+    }
 
-    pendingCountRequest = fetch(pendingCountEndpoint, {
-      credentials: "include",
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-      },
-    })
-      .then(async (response) => {
+    const fetchCount = async (endpoint, setter) => {
+      try {
+        const response = await window.SilipMuntiSession.secureFetch(endpoint, {
+          credentials: "include",
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+        });
         const result = await response.json();
-
-        if (response.ok && result.success) {
-          setPendingCount(result.data?.pending);
+        if (response.ok && result.success && result.data?.pending != null) {
+          setter(result.data.pending);
         }
-      })
-      .catch(() => {})
-      .finally(() => {
-        pendingCountRequest = null;
-      });
+      } catch (error) {
+        // Retain the last successful count if a request fails.
+      }
+    };
+
+    pendingCountRequest = Promise.all([
+      fetchCount(pendingCountEndpoint, setPendingCount),
+      fetchCount(pendingListingCountEndpoint, setPendingListingsCount),
+    ]).finally(() => {
+      pendingCountRequest = null;
+    });
 
     return pendingCountRequest;
   }
@@ -313,9 +356,9 @@ const SilipMuntiAdminShell = (() => {
 
     if (value.startsWith("SilipMunti/")) return `/${value}`;
     if (value.startsWith("backend/"))
-      return `${window.SilipMuntiPaths.base}/${value}`;
+      return `${window.SilipMuntiPaths.base}/api/${value.slice(8)}`;
 
-    return `${window.SilipMuntiPaths.base}/backend/${value.replace(/^\/+/, "")}`;
+    return `${window.SilipMuntiPaths.base}/api/${value.replace(/^\/+/, "")}`;
   }
 
   function setAdminProfile(user = {}) {
@@ -356,6 +399,7 @@ const SilipMuntiAdminShell = (() => {
     closeSidebar,
     setAdminProfile,
     setPendingCount,
+    setPendingListingsCount,
     refreshPendingCount,
   };
 })();

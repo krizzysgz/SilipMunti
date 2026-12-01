@@ -1,9 +1,8 @@
 (() => {
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
   const endpoints = {
-    getAll: `${API_ROOT}/notifications/get-all.php`,
-    markRead: `${API_ROOT}/notifications/mark-read.php`,
-    currentUser: `${API_ROOT}/auth/user.php`,
+    getAll: `${API_ROOT}/notifications/get-all`,
+    markRead: `${API_ROOT}/notifications/mark-read`,
   };
 
   const list = document.querySelector("#notifications-list");
@@ -53,7 +52,7 @@
   function escapeHtml(value) {
     const element = document.createElement("div");
     element.textContent = String(value ?? "");
-    return element.innerHTML;
+    return element.innerHTML.replaceAll('"', "&quot;").replaceAll("'", "&#039;");
   }
 
   function getIcon(type) {
@@ -68,25 +67,28 @@
 
   function getDestination(notification) {
     if (notification.target_url) {
-      return notification.target_url.replace(
-        `${window.SilipMuntiPaths.base}/frontend/messages.html`,
-        `${window.SilipMuntiPaths.base}/frontend/pages/messages/index.html`,
-      );
+      try {
+        const target = new URL(String(notification.target_url).replace(
+          `${window.SilipMuntiPaths.base}/site/messages.html`,
+          `${window.SilipMuntiPaths.base}/site/pages/messages/index.html`,
+        ), window.location.href);
+        if (target.origin === window.location.origin && ["http:", "https:"].includes(target.protocol)) return target.href;
+      } catch { /* Fall back to a known notification route. */ }
     }
 
     if (notification.notification_type === "document_status") {
-      return `${window.SilipMuntiPaths.base}/frontend/pages/landlord/verification.html`;
+      return `${window.SilipMuntiPaths.base}/site/pages/landlord/verification.html`;
     }
 
     if (notification.notification_type === "listing_status") {
-      return `${window.SilipMuntiPaths.base}/frontend/pages/landlord/listings.html`;
+      return `${window.SilipMuntiPaths.base}/site/pages/landlord/listings.html`;
     }
 
     if (
       notification.notification_type === "message_alert" &&
       notification.inquiry_id
     ) {
-      return `${window.SilipMuntiPaths.base}/frontend/pages/messages/index.html?inquiry_id=${Number(notification.inquiry_id)}`;
+      return `${window.SilipMuntiPaths.base}/site/pages/messages/index.html?inquiry_id=${Number(notification.inquiry_id)}`;
     }
 
     return "";
@@ -194,11 +196,11 @@
 
   async function loadCurrentUser() {
     try {
-      const result = await apiRequest(endpoints.currentUser);
-      const user = result.data.user;
+      const user = await window.SilipMuntiSession?.getCurrentUser();
+      if (!user) return;
 
       if (user.profile_picture && profilePicture) {
-        profilePicture.src = `${window.SilipMuntiPaths.base}/backend/${user.profile_picture}`;
+        profilePicture.src = `${window.SilipMuntiPaths.base}/api/${user.profile_picture}`;
       }
     } catch (error) {
       return;
@@ -266,8 +268,13 @@
     }
 
     if (destination) {
-      window.location.href = destination;
-      return;
+      try {
+        const target = new URL(destination, window.location.href);
+        if (target.origin === window.location.origin && ["http:", "https:"].includes(target.protocol)) {
+          window.location.href = target.href;
+          return;
+        }
+      } catch { /* Do not navigate to invalid URLs. */ }
     }
 
     await loadNotifications();
@@ -302,6 +309,10 @@
     }
   });
 
-  loadCurrentUser();
-  loadNotifications();
+  void (async () => {
+    const user = await window.SilipMuntiSession?.getCurrentUser();
+    if (!user) { window.SilipMuntiSession?.redirectToLogin(); return; }
+    await loadCurrentUser();
+    await loadNotifications();
+  })();
 })();

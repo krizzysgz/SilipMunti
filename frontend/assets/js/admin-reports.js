@@ -4,9 +4,9 @@
   if (window.SilipMuntiAdminReportsInitialized) return;
   window.SilipMuntiAdminReportsInitialized = true;
 
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
-  const REPORT_ENDPOINT = `${API_ROOT}/admin/reports.php`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
+  const REPORT_ENDPOINT = `${API_ROOT}/admin/reports`;
   const DEFAULT_DOCUMENT_TITLE = document.title;
   const DEFAULT_PRINT_TITLE = "SilipMunti Performance Report";
   const PDF_REPORT_SCOPES = {

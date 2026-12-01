@@ -1,18 +1,18 @@
-const GET_LISTING_API = `${window.SilipMuntiPaths.base}/backend/listings/get-one.php`;
+const GET_LISTING_API = `${window.SilipMuntiPaths.base}/api/listings/get-one`;
 
-const ADD_FAVORITE_API = `${window.SilipMuntiPaths.base}/backend/renter/add-favorite.php`;
+const ADD_FAVORITE_API = `${window.SilipMuntiPaths.base}/api/renter/add-favorite`;
 
-const GET_FAVORITES_API = `${window.SilipMuntiPaths.base}/backend/renter/get-favorites.php`;
+const GET_FAVORITES_API = `${window.SilipMuntiPaths.base}/api/renter/get-favorites`;
 
-const REMOVE_FAVORITE_API = `${window.SilipMuntiPaths.base}/backend/renter/remove-favorite.php`;
+const REMOVE_FAVORITE_API = `${window.SilipMuntiPaths.base}/api/renter/remove-favorite`;
 
-const CREATE_INQUIRY_API = `${window.SilipMuntiPaths.base}/backend/inquiries/create-inquiry.php`;
+const CREATE_INQUIRY_API = `${window.SilipMuntiPaths.base}/api/inquiries/create-inquiry`;
 
-const GET_LISTING_REVIEWS_API = `${window.SilipMuntiPaths.base}/backend/reviews/get-by-listing.php`;
+const GET_LISTING_REVIEWS_API = `${window.SilipMuntiPaths.base}/api/reviews/get-by-listing`;
 
-const MESSAGES_PAGE_URL = `${window.SilipMuntiPaths.base}/frontend/pages/messages/index.html`;
+const MESSAGES_PAGE_URL = `${window.SilipMuntiPaths.base}/site/pages/messages/index.html`;
 
-const REVIEWS_PAGE_URL = `${window.SilipMuntiPaths.base}/frontend/pages/reviews/index.html`;
+const REVIEWS_PAGE_URL = `${window.SilipMuntiPaths.base}/site/pages/reviews/index.html`;
 
 const propertyLoading = document.querySelector("#property-loading");
 
@@ -154,7 +154,7 @@ function getProfilePictureUrl(profilePicture) {
     return profilePicture;
   }
 
-  return `${window.SilipMuntiPaths.base}/backend/${profilePicture}`;
+  return `${window.SilipMuntiPaths.base}/api/${profilePicture}`;
 }
 
 function formatPrice(price) {
@@ -266,7 +266,7 @@ async function loadFavoriteListingIds() {
       favoriteListingIds.add(Number(favorite.listing_id));
     });
   } catch (error) {
-    console.error(error);
+    console.error("SilipMunti request or rendering failed.");
   }
 }
 
@@ -478,6 +478,7 @@ function updateLightboxImage() {
   }
 
   const hasMultipleImages = galleryImages.length > 1;
+  imageLightbox?.classList.toggle("has-multiple-images", hasMultipleImages);
 
   if (lightboxPreviousButton) {
     lightboxPreviousButton.disabled = !hasMultipleImages;
@@ -486,6 +487,30 @@ function updateLightboxImage() {
   if (lightboxNextButton) {
     lightboxNextButton.disabled = !hasMultipleImages;
   }
+}
+
+// Lock the document only while the gallery is open; restore its exact position.
+let lightboxScrollLock = null;
+function lockLightboxScroll() {
+  if (lightboxScrollLock) return;
+  lightboxScrollLock = {
+    x: window.scrollX,
+    y: window.scrollY,
+    top: document.body.style.top,
+    left: document.body.style.left,
+  };
+  document.body.style.top = `-${lightboxScrollLock.y}px`;
+  document.body.style.left = `-${lightboxScrollLock.x}px`;
+  document.documentElement.classList.add("lightbox-scroll-locked");
+}
+function unlockLightboxScroll() {
+  if (!lightboxScrollLock) return;
+  const saved = lightboxScrollLock;
+  lightboxScrollLock = null;
+  document.documentElement.classList.remove("lightbox-scroll-locked");
+  document.body.style.top = saved.top;
+  document.body.style.left = saved.left;
+  window.scrollTo({ left: saved.x, top: saved.y, behavior: "instant" });
 }
 
 function openImageLightbox(index) {
@@ -497,6 +522,7 @@ function openImageLightbox(index) {
 
   updateLightboxImage();
 
+  lockLightboxScroll();
   imageLightbox.classList.remove("hidden");
 
   document.body.classList.add("modal-open");
@@ -508,6 +534,7 @@ function closeImageLightbox() {
   }
 
   imageLightbox.classList.add("hidden");
+  unlockLightboxScroll();
 
   if (!inquiryModal || inquiryModal.classList.contains("hidden")) {
     document.body.classList.remove("modal-open");
@@ -1122,7 +1149,13 @@ async function loadListingReviews(currentListingId) {
   showListingReviewsStatus("Loading renter reviews...", "loading");
 
   try {
-    const response = await fetch(
+    const initial = window.SilipMuntiSession?.takePageData("propertyReviews");
+    let result;
+    let response = { ok: true };
+    if (initial && (String(currentListingId) === String(listingId))) {
+      result = initial;
+    } else {
+      response = await fetch(
       `${GET_LISTING_REVIEWS_API}?listing_id=${encodeURIComponent(currentListingId)}`,
       {
         method: "GET",
@@ -1130,8 +1163,8 @@ async function loadListingReviews(currentListingId) {
         cache: "no-store",
       },
     );
-
-    const result = await response.json();
+      result = await response.json();
+    }
 
     if (!response.ok || !result.success) {
       throw new Error(result.message || "Unable to retrieve renter reviews.");
@@ -1139,7 +1172,7 @@ async function loadListingReviews(currentListingId) {
 
     renderListingReviews(result.data);
   } catch (error) {
-    console.error(error);
+    console.error("SilipMunti request or rendering failed.");
 
     if (listingReviewAverage) {
       listingReviewAverage.textContent = "0.0";
@@ -1164,7 +1197,13 @@ async function loadListing() {
   }
 
   try {
-    const response = await fetch(
+    const initial = window.SilipMuntiSession?.takePageData("propertyDetail");
+    let result;
+    let response = { ok: true };
+    if (initial && (true)) {
+      result = initial;
+    } else {
+      response = await fetch(
       `${GET_LISTING_API}?id=${encodeURIComponent(listingId)}`,
       {
         method: "GET",
@@ -1172,8 +1211,8 @@ async function loadListing() {
         cache: "no-store",
       },
     );
-
-    const result = await response.json();
+      result = await response.json();
+    }
 
     if (!response.ok || !result.success) {
       throw new Error(result.message || "Unable to retrieve property.");
@@ -1196,7 +1235,7 @@ async function loadListing() {
 
     await loadListingReviews(result.data.listing.id);
   } catch (error) {
-    console.error(error);
+    console.error("SilipMunti request or rendering failed.");
 
     showPropertyError(error.message || "Unable to retrieve property details.");
   }
@@ -1418,6 +1457,269 @@ closeLightboxButton?.addEventListener("click", closeImageLightbox);
 lightboxPreviousButton?.addEventListener("click", showPreviousImage);
 
 lightboxNextButton?.addEventListener("click", showNextImage);
+
+// Touch navigation is limited to the fullscreen image viewer.
+function setupLightboxSwipe() {
+  const wrapper = imageLightbox?.querySelector(".lightbox-image-wrapper");
+  if (!wrapper || !lightboxImage) return;
+  imageLightbox.classList.add("swipe-ready");
+  const minus = document.querySelector("#lightbox-zoom-out");
+  const plus = document.querySelector("#lightbox-zoom-in");
+  const resetButton = document.querySelector("#lightbox-zoom-reset");
+  const points = new Map();
+  let scale = 1,
+    x = 0,
+    y = 0,
+    gesture = null,
+    pinch = null;
+  let suppressClick = false,
+    lastTap = null,
+    animation = null;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const visible = () => !imageLightbox.classList.contains("hidden");
+  function paint() {
+    const bx = Math.max(
+      0,
+      (lightboxImage.offsetWidth * scale - wrapper.clientWidth) / 2,
+    );
+    const by = Math.max(
+      0,
+      (lightboxImage.offsetHeight * scale - wrapper.clientHeight) / 2,
+    );
+    x = clamp(x, -bx, bx);
+    y = clamp(y, -by, by);
+    lightboxImage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    imageLightbox.classList.toggle("is-zoomed", scale > 1.001);
+    minus.disabled = scale <= 1.001;
+    plus.disabled = scale >= 3.999;
+    resetButton.disabled = scale <= 1.001;
+  }
+  function zoomTo(next, cx, cy) {
+    animation?.cancel();
+    const rect = wrapper.getBoundingClientRect();
+    const px = (cx ?? rect.left + rect.width / 2) - rect.left - rect.width / 2;
+    const py = (cy ?? rect.top + rect.height / 2) - rect.top - rect.height / 2;
+    next = clamp(next, 1, 4);
+    x = px - ((px - x) * next) / scale;
+    y = py - ((py - y) * next) / scale;
+    scale = next;
+    paint();
+  }
+  function resetZoom() {
+    animation?.cancel();
+    animation = null;
+    scale = 1;
+    x = y = 0;
+    points.clear();
+    gesture = pinch = lastTap = null;
+    paint();
+  }
+  // Every image change, including keyboard and arrow navigation, resets zoom.
+  const originalUpdate = updateLightboxImage;
+  updateLightboxImage = function () {
+    resetZoom();
+    originalUpdate();
+  };
+  plus.addEventListener("click", () => zoomTo(scale + 0.5));
+  minus.addEventListener("click", () => zoomTo(scale - 0.5));
+  resetButton.addEventListener("click", resetZoom);
+  lightboxImage.addEventListener("load", paint);
+  window.addEventListener("resize", () => {
+    if (visible()) paint();
+  });
+  lightboxImage.draggable = false;
+  imageLightbox.addEventListener(
+    "touchmove",
+    (e) => {
+      if (visible() && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
+  imageLightbox.addEventListener(
+    "wheel",
+    (e) => {
+      if (!visible()) return;
+      e.preventDefault();
+      const delta =
+        e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+      zoomTo(
+        scale * Math.exp(clamp(-delta * 0.002, -0.35, 0.35)),
+        e.clientX,
+        e.clientY,
+      );
+    },
+    { passive: false },
+  );
+  wrapper.addEventListener("dblclick", (e) => {
+    if (
+      e.sourceCapabilities?.firesTouchEvents ||
+      matchMedia("(hover: none)").matches
+    )
+      return;
+    e.preventDefault();
+    zoomTo(scale > 1 ? 1 : 2.5, e.clientX, e.clientY);
+  });
+  const metrics = () => {
+    const [a, b] = points.values();
+    return {
+      distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      cx: (a.x + b.x) / 2,
+      cy: (a.y + b.y) / 2,
+    };
+  };
+  imageLightbox.addEventListener("pointerdown", (e) => {
+    if (
+      !visible() ||
+      e.target.closest("button") ||
+      (e.pointerType === "mouse" && e.button !== 0)
+    )
+      return;
+    if (e.pointerType === "mouse" && scale === 1) return;
+    if (points.size >= 2) return;
+    animation?.cancel();
+    animation = null;
+    if (!points.size) suppressClick = false;
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    e.target.setPointerCapture?.(e.pointerId);
+    if (points.size === 2) {
+      lightboxImage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+      pinch = metrics();
+      gesture = null;
+      lastTap = null;
+      suppressClick = true;
+      return;
+    }
+    gesture = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      baseX: x,
+      baseY: y,
+      time: performance.now(),
+      pan: scale > 1.001,
+      type: e.pointerType,
+    };
+  });
+  imageLightbox.addEventListener("pointermove", (e) => {
+    if (!points.has(e.pointerId)) return;
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (points.size === 2 && pinch) {
+      const m = metrics();
+      zoomTo((scale * m.distance) / pinch.distance, pinch.cx, pinch.cy);
+      x += m.cx - pinch.cx;
+      y += m.cy - pinch.cy;
+      paint();
+      pinch = m;
+      return;
+    }
+    if (!gesture || gesture.id !== e.pointerId) return;
+    const dx = e.clientX - gesture.x,
+      dy = e.clientY - gesture.y;
+    if (gesture.pan) {
+      x = gesture.baseX + dx;
+      y = gesture.baseY + dy;
+      paint();
+    } else if (
+      galleryImages.length > 1 &&
+      Math.abs(dx) > 6 &&
+      Math.abs(dx) >= Math.abs(dy) * 0.85 &&
+      !reduced.matches
+    )
+      lightboxImage.style.transform = `translateX(${dx}px)`;
+  });
+  function finish(e, cancelled = false) {
+    if (!points.has(e.pointerId)) return;
+    points.delete(e.pointerId);
+    if (pinch) {
+      if (!points.size) pinch = null;
+      gesture = null;
+      suppressClick = true;
+      paint();
+      return;
+    }
+    if (!gesture || gesture.id !== e.pointerId) return;
+    const g = gesture;
+    gesture = null;
+    const dx = e.clientX - g.x,
+      dy = e.clientY - g.y,
+      elapsed = Math.max(1, performance.now() - g.time);
+    const distance = Math.abs(dx),
+      moved = Math.hypot(dx, dy) > 10;
+    suppressClick = moved || cancelled;
+    const advance =
+      !cancelled &&
+      !g.pan &&
+      galleryImages.length > 1 &&
+      distance >= Math.abs(dy) * 0.85 &&
+      (distance >= Math.max(18, Math.min(30, wrapper.clientWidth * 0.075)) ||
+        (distance >= 14 && distance / elapsed >= 0.25));
+    paint();
+    if (advance) {
+      suppressClick = true;
+      lastTap = null;
+      if (dx < 0) showNextImage();
+      else showPreviousImage();
+      if (!reduced.matches && lightboxImage.animate)
+        animation = lightboxImage.animate(
+          [
+            { transform: `translateX(${dx < 0 ? 55 : -55}px)`, opacity: 0.8 },
+            { transform: "translateX(0)", opacity: 1 },
+          ],
+          { duration: 160, easing: "ease-out" },
+        );
+    } else if (
+      !cancelled &&
+      !moved &&
+      g.type === "touch" &&
+      elapsed < 300 &&
+      wrapper.contains(e.target)
+    ) {
+      const now = performance.now();
+      if (
+        lastTap &&
+        now - lastTap.time < 330 &&
+        Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 35
+      ) {
+        zoomTo(scale > 1 ? 1 : 2.5, e.clientX, e.clientY);
+        lastTap = null;
+        suppressClick = true;
+      } else lastTap = { time: now, x: e.clientX, y: e.clientY };
+    } else lastTap = null;
+  }
+  imageLightbox.addEventListener("pointerup", (e) => finish(e));
+  imageLightbox.addEventListener("pointercancel", (e) => finish(e, true));
+  imageLightbox.addEventListener("lostpointercapture", (e) => finish(e, true));
+  imageLightbox.addEventListener(
+    "click",
+    (e) => {
+      if (suppressClick && !e.target.closest("button")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        suppressClick = false;
+      }
+    },
+    true,
+  );
+  // Avoid a synthetic touch dblclick undoing the custom double-tap zoom.
+  wrapper.addEventListener(
+    "dblclick",
+    (e) => {
+      if (e.sourceCapabilities?.firesTouchEvents) {
+        e.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
+  let wasVisible = visible();
+  new MutationObserver(() => {
+    const open = visible();
+    if (wasVisible && !open) resetZoom();
+    wasVisible = open;
+  }).observe(imageLightbox, { attributes: true, attributeFilter: ["class"] });
+  paint();
+}
+setupLightboxSwipe();
 
 imageLightbox?.addEventListener("click", (event) => {
   if (event.target === imageLightbox) {

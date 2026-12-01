@@ -3,6 +3,8 @@
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../middleware/auth.php';
+require_once __DIR__ . '/../config/catalog-cache.php';
+register_shutdown_function('sm_catalog_invalidate');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);

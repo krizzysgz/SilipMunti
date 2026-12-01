@@ -131,6 +131,7 @@ function current_user(PDO $pdo): ?array
 
 function require_login(PDO $pdo): array
 {
+    header('Cache-Control: private, no-store');
     $user = current_user($pdo);
 
     if (!$user) {

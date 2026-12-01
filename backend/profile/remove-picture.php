@@ -68,8 +68,10 @@ if (
 ) {
     $filePath = dirname(__DIR__) . '/' . $profile['profile_picture'];
 
-    if (is_file($filePath)) {
-        unlink($filePath);
+    $base = realpath(dirname(__DIR__) . '/storage/profile-pictures');
+    $real = realpath($filePath);
+    if ($base !== false && $real !== false && str_starts_with($real, $base . DIRECTORY_SEPARATOR) && is_file($real)) {
+        unlink($real);
     }
 }
 

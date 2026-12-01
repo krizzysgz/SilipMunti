@@ -1,9 +1,9 @@
 (function () {
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
 
   const endpoints = {
-    getDocuments: `${API_ROOT}/admin/get-landlord-verification-overview.php`,
+    getDocuments: `${API_ROOT}/admin/get-landlord-verification-overview`,
   };
 
   const landlordList = document.querySelector("#landlord-verification-list");

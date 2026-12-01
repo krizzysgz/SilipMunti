@@ -2,17 +2,26 @@
 
 require_once __DIR__ . '/../config/public-url.php';
 
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+if (empty($smInternalRead)) { header('Content-Type: application/json; charset=utf-8'); }
+if (empty($smInternalRead)) { header('Cache-Control: no-store'); }
 
 require_once __DIR__ . '/../config/database.php';
 
+foreach ($_GET as $param) {
+    if (!is_string($param)) {
+        if (empty($smInternalRead)) http_response_code(422);
+        echo json_encode(['success' => false, 'message' => 'Invalid query parameter.']);
+        if (!empty($smInternalRead)) return;
+        exit;
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    http_response_code(405);
+    if (empty($smInternalRead)) { http_response_code(405); }
     echo json_encode([
         'success' => false,
         'message' => 'Method not allowed.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -34,29 +43,32 @@ $allowedSorts = [
 ];
 
 if (mb_strlen($search) > 100) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Search must not exceed 100 characters.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
 if (mb_strlen($barangay) > 100) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Barangay must not exceed 100 characters.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
 if (!in_array($sort, $allowedSorts, true)) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Invalid sorting option.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -67,11 +79,12 @@ if (
         || (int) $rentalTypeId < 1
     )
 ) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Invalid rental type.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -82,11 +95,12 @@ if (
         || (float) $minPrice < 0
     )
 ) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Invalid minimum price.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -97,11 +111,12 @@ if (
         || (float) $maxPrice < 0
     )
 ) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Invalid maximum price.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -110,11 +125,12 @@ if (
     && $maxPrice !== ''
     && (float) $minPrice > (float) $maxPrice
 ) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Minimum price cannot be greater than maximum price.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -125,11 +141,12 @@ if (
         || (int) $bedroomNo < 0
     )
 ) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Invalid number of bedrooms.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -140,11 +157,12 @@ if (
         || (int) $landlordId < 1
     )
 ) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Invalid landlord.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -152,11 +170,12 @@ if (
     !ctype_digit((string) $page)
     || (int) $page < 1
 ) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Invalid page number.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -165,11 +184,12 @@ if (
     || (int) $limit < 1
     || (int) $limit > 48
 ) {
-    http_response_code(422);
+    if (empty($smInternalRead)) { http_response_code(422); }
     echo json_encode([
         'success' => false,
         'message' => 'Limit must be between 1 and 48.'
     ]);
+    if (!empty($smInternalRead)) return;
     exit;
 }
 
@@ -313,16 +333,23 @@ try {
     $listingStmt->execute($params);
     $listings = $listingStmt->fetchAll();
 
-    $imageStmt = $pdo->prepare("
-        SELECT
-            id,
-            image_path,
-            uploaded_at
-        FROM listing_images
-        WHERE listing_id = :listing_id
-          AND deleted_at IS NULL
-        ORDER BY id ASC
-    ");
+    // Fetch all images for this page in one query (instead of one per listing).
+    $imagesByListing = [];
+    if ($listings) {
+        $ids = array_map(static fn($row) => (int) $row['id'], $listings);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $imageStmt = $pdo->prepare("SELECT listing_id, id, uploaded_at
+            FROM listing_images WHERE listing_id IN ($placeholders)
+            AND deleted_at IS NULL ORDER BY listing_id ASC, id ASC");
+        $imageStmt->execute($ids);
+        foreach ($imageStmt->fetchAll() as $image) {
+            $listingId = (int) $image['listing_id'];
+            unset($image['listing_id']);
+            $image['id'] = (int) $image['id'];
+            $image['image_url'] = sm_listing_image_url($image['id']);
+            $imagesByListing[$listingId][] = $image;
+        }
+    }
 
     foreach ($listings as &$listing) {
         $listing['id'] = (int) $listing['id'];
@@ -384,30 +411,7 @@ try {
 
         unset($listing['landlord_profile_picture']);
 
-        $imageStmt->execute([
-            'listing_id' => $listing['id']
-        ]);
-
-        $images = $imageStmt->fetchAll();
-
-        foreach ($images as &$image) {
-            $image['id'] = (int) $image['id'];
-            $imagePath = $image['image_path'];
-
-            if (
-                preg_match('/^https?:\/\//i', $imagePath)
-                || str_starts_with($imagePath, '/')
-            ) {
-                $image['image_url'] = $imagePath;
-            } else {
-                $image['image_url'] =
-                    sm_public_url('backend/')
-                    . ltrim($imagePath, '/');
-            }
-
-            unset($image['image_path']);
-        }
-        unset($image);
+        $images = $imagesByListing[$listing['id']] ?? [];
 
         $listing['images'] = $images;
         $listing['primary_image'] =
@@ -435,7 +439,7 @@ try {
     ]);
 } catch (PDOException $exception) {
     error_log($exception->getMessage());
-    http_response_code(500);
+    if (empty($smInternalRead)) { http_response_code(500); }
     echo json_encode([
         'success' => false,
         'message' => 'Unable to retrieve listings.'

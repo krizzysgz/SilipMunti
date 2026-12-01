@@ -1,11 +1,11 @@
-const LANDLORD_FRONTEND_BASE = `${window.SilipMuntiPaths.base}/frontend`;
-const LANDLORD_LISTINGS_API = `${window.SilipMuntiPaths.base}/backend/landlord/get-listings.php`;
+const LANDLORD_FRONTEND_BASE = `${window.SilipMuntiPaths.base}/site`;
+const LANDLORD_LISTINGS_API = `${window.SilipMuntiPaths.base}/api/landlord/get-listings`;
 
-const LANDLORD_DOCUMENTS_API = `${window.SilipMuntiPaths.base}/backend/landlord/get-documents.php`;
+const LANDLORD_DOCUMENTS_API = `${window.SilipMuntiPaths.base}/api/landlord/get-documents`;
 
-const LANDLORD_INQUIRIES_API = `${window.SilipMuntiPaths.base}/backend/inquiries/get-inquiries.php`;
+const LANDLORD_INQUIRIES_API = `${window.SilipMuntiPaths.base}/api/inquiries/get-inquiries`;
 
-const NOTIFICATIONS_API = `${window.SilipMuntiPaths.base}/backend/notifications/get-all.php`;
+const NOTIFICATIONS_API = `${window.SilipMuntiPaths.base}/api/notifications/get-all`;
 
 const dropdownLandlordName = document.querySelector("#dropdown-landlord-name");
 const dashboardSearch = document.querySelector("#dashboard-search");

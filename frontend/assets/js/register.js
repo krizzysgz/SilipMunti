@@ -1,8 +1,8 @@
 const BASE_URL = window.SilipMuntiPaths.base;
 
-const TURNSTILE_CONFIG_ENDPOINT = `${BASE_URL}/backend/security/turnstile-config.php`;
-const SEND_OTP_ENDPOINT = `${BASE_URL}/backend/auth/send-registration-otp.php`;
-const REGISTER_ENDPOINT = `${BASE_URL}/backend/auth/register.php`;
+const TURNSTILE_CONFIG_ENDPOINT = `${BASE_URL}/api/security/turnstile-config`;
+const SEND_OTP_ENDPOINT = `${BASE_URL}/api/auth/send-registration-otp`;
+const REGISTER_ENDPOINT = `${BASE_URL}/api/auth/register`;
 
 const registerForm = document.querySelector("#register-form");
 const registerButton = document.querySelector("#register-button");
@@ -65,17 +65,19 @@ function validatePasswordStrength(password) {
     symbol: document.getElementById("req-symbol"),
   };
 
-  const iconValid = '<i class="fa-solid fa-circle-check password-valid"></i>';
-
-  const iconInvalid =
-    '<i class="fa-solid fa-circle-xmark password-invalid"></i>';
-
   for (const key in reqs) {
-    if (reqElements[key]) {
-      const text = reqElements[key].innerText.replace(/^[^\s]+\s/, "");
-      reqElements[key].innerHTML =
-        `${reqs[key] ? iconValid : iconInvalid} ${text}`;
-    }
+    const element = reqElements[key];
+
+    if (!element) continue;
+
+    const icon = element.querySelector("i");
+
+    if (!icon) continue;
+
+    icon.classList.toggle("fa-circle-check", reqs[key]);
+    icon.classList.toggle("fa-circle-xmark", !reqs[key]);
+    icon.classList.toggle("password-valid", reqs[key]);
+    icon.classList.toggle("password-invalid", !reqs[key]);
   }
 
   return reqs.length && reqs.upper && reqs.lower && reqs.number && reqs.symbol;
@@ -209,7 +211,7 @@ async function readJsonResponse(response) {
   try {
     return text ? JSON.parse(text) : {};
   } catch (error) {
-    console.error("Invalid JSON response:", text);
+    console.error("Invalid authentication response format.");
 
     return {
       success: false,
@@ -422,7 +424,7 @@ async function initializeTurnstile() {
     turnstileConfigReady = true;
     updateRegisterButton();
   } catch (error) {
-    console.error(error);
+    console.error("Authentication request failed.");
     turnstileConfigReady = false;
     registrationTurnstileSection.hidden = true;
     resendTurnstileSection.hidden = true;

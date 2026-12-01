@@ -6,6 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 require_once __DIR__ . '/../middleware/auth.php';
+require_once __DIR__ . '/../security/upload-security.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -49,7 +50,7 @@ if (!isset($_FILES['image'])) {
 
 $image = $_FILES['image'];
 
-if ($image['error'] !== UPLOAD_ERR_OK) {
+if (!is_array($image) || !is_int($image['error'] ?? null) || !is_int($image['size'] ?? null) || !is_string($image['tmp_name'] ?? null) || !is_string($image['name'] ?? null) || $image['error'] !== UPLOAD_ERR_OK) {
     http_response_code(422);
 
     echo json_encode([
@@ -110,6 +111,13 @@ if (
         'message' => 'Only JPG, PNG, and WebP images are allowed.'
     ]);
 
+    exit;
+}
+
+$uploadError = sm_upload_error($image, $mimeType, 8000);
+if ($uploadError !== null) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => $uploadError]);
     exit;
 }
 
@@ -229,10 +237,7 @@ try {
         . $fileName;
 
     if (
-        !move_uploaded_file(
-            $image['tmp_name'],
-            $absolutePath
-        )
+        !sm_store_upload($image['tmp_name'], $absolutePath, $mimeType, true)
     ) {
         throw new RuntimeException(
             'Unable to save listing image.'
@@ -276,8 +281,7 @@ try {
             'image_number' =>
                 $imageCount + 1,
             'image_url' =>
-                sm_public_url('backend/')
-                . $databasePath
+                sm_listing_image_url($pdo->lastInsertId())
         ]
     ]);
 } catch (Throwable $exception) {

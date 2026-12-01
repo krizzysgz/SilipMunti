@@ -1,8 +1,8 @@
 (() => {
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
   const endpoints = {
-    getAll: `${API_ROOT}/notifications/get-all.php`,
-    markRead: `${API_ROOT}/notifications/mark-read.php`,
+    getAll: `${API_ROOT}/notifications/get-all`,
+    markRead: `${API_ROOT}/notifications/mark-read`,
   };
 
   const button = document.querySelector("#notification-button");
@@ -71,7 +71,7 @@
   function escapeHtml(value) {
     const element = document.createElement("div");
     element.textContent = String(value ?? "");
-    return element.innerHTML;
+    return element.innerHTML.replaceAll('"', "&quot;").replaceAll("'", "&#039;");
   }
 
   function getIcon(type) {
@@ -90,12 +90,21 @@
     return "fa-solid fa-bell";
   }
 
+  function parseNotificationDate(value) {
+    if (!value) return new Date(NaN);
+    let timestamp = String(value).trim().replace(" ", "T");
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(timestamp)) {
+      timestamp += "Z";
+    }
+    return new Date(timestamp);
+  }
+
   function formatTime(value) {
     if (!value) {
       return "";
     }
 
-    const date = new Date(String(value).replace(" ", "T"));
+    const date = parseNotificationDate(value);
 
     if (Number.isNaN(date.getTime())) {
       return value;
@@ -131,7 +140,7 @@
       return 0;
     }
 
-    const timestamp = new Date(String(value).replace(" ", "T")).getTime();
+    const timestamp = parseNotificationDate(value).getTime();
     return Number.isNaN(timestamp) ? 0 : timestamp;
   }
 
@@ -220,6 +229,12 @@
     }
 
     loading = true;
+    // The navbar and chat share the same in-flight session request.
+    const user = await window.SilipMuntiSession?.getCurrentUser?.().catch(() => null);
+    if (!user) {
+      loading = false;
+      return;
+    }
 
     if (!silent) {
       list.innerHTML = `
@@ -232,6 +247,7 @@
 
     try {
       const result = await apiRequest(`${endpoints.getAll}?status=all`);
+      if (!(await window.SilipMuntiSession?.getCurrentUser?.())) return;
       notifications = sortNotifications(result.data.notifications || []);
       updateCount(result.data.unread_count);
       renderNotifications();
@@ -280,7 +296,12 @@
     }
 
     if (notification.target_url) {
-      window.location.href = notification.target_url;
+      try {
+        const target = new URL(notification.target_url, window.location.href);
+        if (target.origin === window.location.origin && ["http:", "https:"].includes(target.protocol)) {
+          window.location.href = target.href;
+        }
+      } catch { /* Ignore invalid notification URLs. */ }
     }
   }
 
@@ -302,6 +323,10 @@
   button.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
+    if (window.matchMedia("(max-width: 960px)").matches) {
+      window.location.href = `${window.SilipMuntiPaths.base}/site/pages/notifications/index.html`;
+      return;
+    }
     togglePanel();
   });
 
@@ -345,12 +370,25 @@
     }
   });
 
-  loadNotifications(true);
-  refreshInterval = window.setInterval(() => {
-    if (!document.hidden) {
-      loadNotifications(true);
-    }
-  }, 30000);
+  window.addEventListener("silipmunti:session-expired", () => {
+    window.clearInterval(refreshInterval);
+    refreshInterval = null;
+    panel.hidden = true;
+    notifications = [];
+    updateCount(0);
+    list.replaceChildren();
+  });
+  window.SilipMuntiNotificationDropdown = true;
+  window.SilipMuntiSession?.getCurrentUser?.().then((user) => {
+    if (!user || !button.isConnected || (document.querySelector("site-navbar[data-account-workspace]") && ["landlord", "admin"].includes(user.role))) return;
+    loadNotifications(true);
+    refreshInterval = window.setInterval(() => {
+      if (!document.hidden) loadNotifications(true);
+    }, 60000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) loadNotifications(true);
+    });
+  }).catch(() => {});
 
   window.addEventListener("beforeunload", () => {
     window.clearInterval(refreshInterval);

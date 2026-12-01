@@ -6,6 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 require_once __DIR__ . '/../middleware/auth.php';
+require_once __DIR__ . '/../security/upload-security.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -33,7 +34,7 @@ if (!isset($_FILES['profile_picture'])) {
 
 $file = $_FILES['profile_picture'];
 
-if ($file['error'] !== UPLOAD_ERR_OK) {
+if (!is_array($file) || !is_int($file['error'] ?? null) || !is_int($file['size'] ?? null) || !is_string($file['tmp_name'] ?? null) || !is_string($file['name'] ?? null) || $file['error'] !== UPLOAD_ERR_OK) {
     http_response_code(422);
 
     echo json_encode([
@@ -94,6 +95,13 @@ if (
         'message' => 'Only JPG, PNG, and WebP images are allowed.'
     ]);
 
+    exit;
+}
+
+$uploadError = sm_upload_error($file, $mimeType, 5000);
+if ($uploadError !== null) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => $uploadError]);
     exit;
 }
 
@@ -190,10 +198,7 @@ $relativePath =
     . $fileName;
 
 if (
-    !move_uploaded_file(
-        $file['tmp_name'],
-        $destination
-    )
+    !sm_store_upload($file['tmp_name'], $destination, $mimeType)
 ) {
     http_response_code(500);
 
@@ -249,8 +254,10 @@ if (
         . '/'
         . $oldPicture;
 
-    if (is_file($oldPath)) {
-        unlink($oldPath);
+    $base = realpath($uploadDirectory);
+    $real = realpath($oldPath);
+    if ($base !== false && $real !== false && str_starts_with($real, $base . DIRECTORY_SEPARATOR) && is_file($real)) {
+        unlink($real);
     }
 }
 

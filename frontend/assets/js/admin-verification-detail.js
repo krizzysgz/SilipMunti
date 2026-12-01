@@ -1,17 +1,17 @@
 (function () {
   "use strict";
 
-  const API_ROOT = `${window.SilipMuntiPaths.base}/backend`;
-  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/frontend`;
+  const API_ROOT = `${window.SilipMuntiPaths.base}/api`;
+  const FRONTEND_ROOT = `${window.SilipMuntiPaths.base}/site`;
 
   const REQUIRED_TYPES = ["valid_id"];
   const OPTIONAL_TYPES = ["barangay_clearance"];
   const DISPLAY_TYPES = [...REQUIRED_TYPES, ...OPTIONAL_TYPES];
 
   const endpoints = {
-    getDocuments: `${API_ROOT}/admin/get-all-documents.php`,
-    getUsers: `${API_ROOT}/admin/get-users.php`,
-    reviewDocument: `${API_ROOT}/admin/review-document.php`,
+    getDocuments: `${API_ROOT}/admin/get-all-documents`,
+    getUsers: `${API_ROOT}/admin/get-users`,
+    reviewDocument: `${API_ROOT}/admin/review-document`,
   };
 
   const params = new URLSearchParams(window.location.search);
@@ -209,7 +209,7 @@
 
     const viewUrl =
       record.view_url ||
-      `${API_ROOT}/admin/view-document.php?id=${encodeURIComponent(record.id)}`;
+      `${API_ROOT}/admin/view-document?id=${encodeURIComponent(record.id)}`;
 
     const reviewActions = isPending
       ? `
