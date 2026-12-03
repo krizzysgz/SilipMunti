@@ -1,62 +1,94 @@
+
 <?php
 
-function silipMuntiLoadEnvironment(): void
+// Server-side AI configuration; no putenv() dependency.
+function silipMuntiLoadEnvironment(): array
 {
-    static $loaded = false;
+    static $variables = null;
 
-    if ($loaded) {
-        return;
+    if ($variables !== null) {
+        return $variables;
     }
 
-    $loaded = true;
+    $variables = [];
     $environmentPath = dirname(__DIR__) . '/.env';
 
-    if (!is_file($environmentPath) || !is_readable($environmentPath)) {
-        return;
+    if (
+        !is_file($environmentPath)
+        || !is_readable($environmentPath)
+    ) {
+        return $variables;
     }
 
-    $lines = file($environmentPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    $lines = file(
+        $environmentPath,
+        FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES
+    );
 
     if ($lines === false) {
-        return;
+        return $variables;
     }
 
     foreach ($lines as $line) {
-        $line = trim($line);
-
-        if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
-            continue;
-        }
-
-        [$key, $value] = array_map('trim', explode('=', $line, 2));
-
-        if ($key === '' || getenv($key) !== false) {
-            continue;
-        }
-
-        $lastCharacter = strlen($value) > 0
-            ? $value[strlen($value) - 1]
-            : '';
+        $line = trim(
+            preg_replace('/^\xEF\xBB\xBF/', '', $line) ?? $line
+        );
 
         if (
-            strlen($value) >= 2
-            && (($value[0] === '"' && $lastCharacter === '"')
-                || ($value[0] === "'" && $lastCharacter === "'"))
+            $line === ''
+            || str_starts_with($line, '#')
+            || !str_contains($line, '=')
         ) {
-            $value = substr($value, 1, -1);
+            continue;
         }
 
-        putenv($key . '=' . $value);
-        $_ENV[$key] = $value;
+        [$key, $value] = array_map(
+            'trim',
+            explode('=', $line, 2)
+        );
+
+        if (
+            preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key) !== 1
+            || array_key_exists($key, $variables)
+        ) {
+            continue;
+        }
+
+        if (strlen($value) >= 2) {
+            $first = $value[0];
+            $last = substr($value, -1);
+
+            if (
+                ($first === '"' && $last === '"')
+                || ($first === "'" && $last === "'")
+            ) {
+                $value = substr($value, 1, -1);
+            }
+        }
+
+        $variables[$key] = $value;
     }
+
+    return $variables;
 }
 
-function silipMuntiEnvironment(string $key, ?string $default = null): ?string
-{
-    silipMuntiLoadEnvironment();
-    $value = getenv($key);
+function silipMuntiEnvironment(
+    string $key,
+    ?string $default = null
+): ?string {
+    $value = function_exists('getenv')
+        ? getenv($key)
+        : false;
 
-    return $value === false || trim($value) === ''
+    if ($value === false) {
+        $variables = silipMuntiLoadEnvironment();
+
+        $value = $_ENV[$key]
+            ?? $variables[$key]
+            ?? null;
+    }
+
+    return !is_string($value) || trim($value) === ''
         ? $default
         : trim($value);
 }

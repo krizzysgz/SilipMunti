@@ -10,8 +10,33 @@ function silipMuntiGeminiFailure(string $code, string $detail = ''): void
 
 function silipMuntiGeminiRequest(array $payload): ?array
 {
+    static $quotaBlocked = false;
+    static $startedAt = null;
+    $startedAt ??= microtime(true);
+    if ($quotaBlocked) return null;
+    $remaining = (int) floor(35 - (microtime(true) - $startedAt));
+    if ($remaining < 2) {
+        silipMuntiGeminiFailure('request_time_budget_exhausted');
+        return null;
+    }
+    try {
+        $result = silipMuntiGeminiTransport($payload, min(25, $remaining));
+        if (($GLOBALS['silip_munti_gemini_failure'] ?? null) === 'http_429') $quotaBlocked = true;
+        return $result;
+    } catch (Throwable $exception) {
+        if (function_exists('sm_ai_diag_error')) {
+            sm_ai_diag_error($exception->getMessage(), $exception->getFile(), $exception->getLine(), get_class($exception));
+        }
+        silipMuntiGeminiFailure('provider_exception');
+        return null;
+    }
+}
+
+function silipMuntiGeminiTransport(array $payload, int $timeout): ?array
+{
     $GLOBALS['silip_munti_gemini_failure'] = null;
     $GLOBALS['silip_munti_gemini_error_details'] = null;
+    $GLOBALS['sm_ai_diag_curl_errno'] = null;
 
     $apiKey = silipMuntiEnvironment('GEMINI_API_KEY');
     if ($apiKey === null) {
@@ -44,29 +69,23 @@ function silipMuntiGeminiRequest(array $payload): ?array
     curl_setopt_array($curl, [
         CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $apiKey],
-        CURLOPT_POSTFIELDS => $encoded, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 25,
+        CURLOPT_POSTFIELDS => $encoded, CURLOPT_CONNECTTIMEOUT => min(5, $timeout), CURLOPT_TIMEOUT => $timeout,
         CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2
     ]);
     $body = curl_exec($curl);
     $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
     $error = curl_error($curl);
+    $GLOBALS['sm_ai_diag_curl_errno'] = curl_errno($curl);
     curl_close($curl);
     if ($body === false) {
-        silipMuntiGeminiFailure('transport_error', mb_substr(str_replace($apiKey, '[REDACTED]', $error), 0, 300));
+        silipMuntiGeminiFailure('transport_error');
         return null;
     }
     $response = json_decode($body, true);
     if ($status < 200 || $status >= 300) {
         $reason = $response['error']['status'] ?? 'UNKNOWN';
-        $message = (string) ($response['error']['message'] ?? 'No structured API error received.');
-        $message = str_replace($apiKey, '[REDACTED]', $message);
-
-        $GLOBALS['silip_munti_gemini_error_details'] = [
-            'status' => $reason,
-            'message' => mb_substr($message, 0, 500),
-            // Pansamantala lang para sa debugging. Alisin pagkatapos.
-            'raw' => mb_substr(str_replace($apiKey, '[REDACTED]', (string) $body), 0, 1500)
-        ];
+        $reason = is_string($reason) && preg_match('/^[A-Z_]{1,60}$/', $reason) ? $reason : 'UNKNOWN';
+        $GLOBALS['silip_munti_gemini_error_details'] = ['status' => $reason];
 
         silipMuntiGeminiFailure('http_' . $status, $reason);
         return null;

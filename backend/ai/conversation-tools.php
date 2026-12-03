@@ -69,6 +69,13 @@ function smAiPublicTool(PDO $pdo, string $name, array $args): array
             $detail = $name === 'get_listing_details';
             $where = smAiListingScope(!$detail);
             $params = [];
+            $sort = $args['sort'] ?? 'relevance';
+            $order = match ($sort) {
+                'price_asc' => 'l.price ASC, l.id ASC',
+                'price_desc' => 'l.price DESC, l.id ASC',
+                'relevance', 'newest' => 'l.created_at DESC, l.id DESC',
+                default => throw new InvalidArgumentException('Invalid sort order.')
+            };
             if ($detail) {
                 $params['listing_id'] = smAiInteger($args['listing_id'] ?? null, 1, PHP_INT_MAX);
                 $where .= ' AND l.id = :listing_id';
@@ -84,6 +91,13 @@ function smAiPublicTool(PDO $pdo, string $name, array $args): array
                     $params['barangay'] = smAiText($args['barangay'], 100);
                     $where .= ' AND l.barangay = :barangay';
                 }
+                if (isset($args['min_price'])) {
+                    if (!is_numeric($args['min_price']) || !is_finite((float) $args['min_price']) || (float) $args['min_price'] < 0 || (float) $args['min_price'] > 1000000) {
+                        throw new InvalidArgumentException('Invalid minimum price.');
+                    }
+                    $params['min_price'] = (float) $args['min_price'];
+                    $where .= ' AND l.price >= :min_price';
+                }
                 if (isset($args['max_price'])) {
                     if (!is_numeric($args['max_price']) || !is_finite((float) $args['max_price']) || (float) $args['max_price'] < 0 || (float) $args['max_price'] > 1000000) {
                         throw new InvalidArgumentException('Invalid maximum price.');
@@ -95,7 +109,8 @@ function smAiPublicTool(PDO $pdo, string $name, array $args): array
                     if (isset($args[$key])) {
                         $params[$key] = smAiInteger($args[$key], $min, $max);
                         $column = $key === 'occupancy' ? 'occupancy_limit' : 'bedroom_no';
-                        $where .= " AND l.{$column} >= :{$key}";
+                        $operator = $key === 'bedroom_no' && $params[$key] === 0 ? '=' : '>=';
+                        $where .= " AND l.{$column} {$operator} :{$key}";
                     }
                 }
                 if (!empty($args['query'])) {
@@ -103,6 +118,13 @@ function smAiPublicTool(PDO $pdo, string $name, array $args): array
                     $params['title_query'] = $query;
                     $params['description_query'] = $query;
                     $where .= " AND (l.title LIKE :title_query ESCAPE '!' OR l.description LIKE :description_query ESCAPE '!')";
+                }
+                if (!empty($args['nearby_query'])) {
+                    $keyword = smAiLike(smAiText($args['nearby_query'], 100));
+                    $params['nearby_query'] = $keyword;
+                    $params['transport_query'] = $keyword;
+                    $params['nearby_description'] = $keyword;
+                    $where .= " AND (l.nearby_establishments LIKE :nearby_query ESCAPE '!' OR l.transport_routes LIKE :transport_query ESCAPE '!' OR l.description LIKE :nearby_description ESCAPE '!')";
                 }
                 if (isset($args['amenities'])) {
                     if (!is_array($args['amenities']) || count($args['amenities']) > 10) {
@@ -127,14 +149,15 @@ function smAiPublicTool(PDO $pdo, string $name, array $args): array
                 l.description, l.availability_status, l.bedroom_no, l.occupancy_limit,
                 l.listing_size, l.amenities, l.nearby_establishments, l.transport_routes,
                 u.id AS landlord_id, CONCAT(u.first_name, ' ', u.last_name) AS landlord_name,
-                rt.name AS rental_type FROM listings l
+                rt.id AS rental_type_id, rt.name AS rental_type FROM listings l
                 INNER JOIN users u ON u.id = l.landlord_id
                 INNER JOIN rental_types rt ON rt.id = l.rental_type_id
-                WHERE {$where} ORDER BY l.created_at DESC, l.id DESC LIMIT {$limit}", $params);
+                WHERE {$where} ORDER BY {$order} LIMIT {$limit}", $params);
             foreach ($rows as &$row) {
                 $row['description'] = mb_substr((string) $row['description'], 0, 600);
                 $row['amenities'] = smAiAmenities($row['amenities']);
                 $row['id'] = (int) $row['id'];
+                $row['rental_type_id'] = (int) $row['rental_type_id'];
                 $row['price'] = (float) $row['price'];
                 $row['bedroom_no'] = $row['bedroom_no'] !== null ? (int) $row['bedroom_no'] : null;
                 $row['occupancy_limit'] = $row['occupancy_limit'] !== null ? (int) $row['occupancy_limit'] : null;
@@ -142,7 +165,7 @@ function smAiPublicTool(PDO $pdo, string $name, array $args): array
                 unset($row['primary_image_id']);
             }
             unset($row);
-            return ['listings' => $rows, 'result_limit' => $limit];
+            return ['listings' => $rows, 'result_limit' => $limit, 'sort' => $sort];
         }
 
         if ($name === 'get_listing_stats') {

@@ -44,6 +44,7 @@ $sql = "
             WHERE m.inquiry_id = i.id
                 AND m.sender_id != :unread_user_id
                 AND m.is_read = 0
+                AND m.deleted_at IS NULL
         ) AS unread_count
     FROM inquiries i
     INNER JOIN listings l
@@ -54,9 +55,13 @@ $sql = "
         ON landlord.id = l.landlord_id
     LEFT JOIN messages latest ON latest.id = (
         SELECT m.id FROM messages m WHERE m.inquiry_id = i.id
+            AND m.deleted_at IS NULL
         ORDER BY m.created_at DESC, m.id DESC LIMIT 1
     )
     WHERE i.deleted_at IS NULL
+        AND l.deleted_at IS NULL
+        AND renter.deleted_at IS NULL
+        AND landlord.deleted_at IS NULL
 ";
 
 $params = [

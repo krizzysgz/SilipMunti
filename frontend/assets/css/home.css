@@ -763,7 +763,7 @@ main {
 }
 
 .property-description {
-  min-height: 39px;
+  min-height: 2.9em;
   margin: 0;
   overflow: hidden;
   color: #333333;
@@ -771,7 +771,10 @@ main {
   line-height: 1.45;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  /* -webkit-line-clamp: 2; */
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-height: 2.9em;
+  overflow-wrap: anywhere;
 }
 
 .property-divider {
@@ -783,21 +786,28 @@ main {
 }
 
 .property-amenities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 12px;
+  line-height: 1.45;
+  max-height: 2.9em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .property-amenities li {
+  display: inline;
   color: #333333;
   font-size: 12px;
 }
 
 .property-amenities li:not(:last-child)::after {
-  margin-left: 7px;
+  margin-inline: 5px;
   color: #112bc1;
   content: "/";
 }

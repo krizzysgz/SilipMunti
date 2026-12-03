@@ -48,6 +48,8 @@
 
   let options = { ...fallbackOptions };
   let optionsPromise = null;
+  let optionsLoadedAt = 0;
+  let isBusy = false;
   let currentStep = 0;
   let currentChoices = [];
   let lastFocusedElement = null;
@@ -386,30 +388,80 @@
     elements.content.scrollTop = 0;
   }
 
-  async function fetchJson(url, options = {}) {
-    const response = await fetch(url, {
-      credentials: "include",
-      cache: "no-store",
-      ...options,
-    });
-
-    let result;
-
+  async function fetchJson(url, requestOptions = {}) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 45000);
+    let response, text;
     try {
-      result = await response.json();
+      response = await fetch(url, {
+        credentials: "include",
+        cache: "no-store",
+        ...requestOptions,
+        headers: { Accept: "application/json", ...requestOptions.headers },
+        signal: controller.signal,
+      });
+      text = await response.text();
     } catch (error) {
-      throw new Error("The server returned an invalid response.");
+      throw new Error(
+        error.name === "AbortError"
+          ? "The request took too long. Please try again."
+          : "We couldn't reach SilipMunti. Please check your connection and try again.",
+      );
+    } finally {
+      window.clearTimeout(timer);
     }
-
+    let result;
+    try {
+      result = JSON.parse(text.replace(/^\uFEFF/, ""));
+    } catch {
+      result = null;
+    }
+    if (response.status === 429) {
+      throw new Error("Too many requests. Please wait a moment and try again.");
+    }
+    if (
+      !result ||
+      typeof result !== "object" ||
+      Array.isArray(result) ||
+      typeof result.success !== "boolean"
+    ) {
+      if (/aes\.js|__test/i.test(text)) {
+        throw new Error(
+          "The hosting security check interrupted the request. Please refresh the page and try again.",
+        );
+      }
+      if (response.status >= 500) {
+        throw new Error(
+          "The assistant is temporarily unavailable. Please try again.",
+        );
+      }
+      throw new Error(
+        "The assistant returned an unreadable response. Please try again.",
+      );
+    }
     if (!response.ok || !result.success) {
-      throw new Error(result.message || "Unable to load AI recommendations.");
+      throw new Error(
+        response.status >= 500
+          ? "The assistant is temporarily unavailable. Please try again."
+          : (typeof result.message === "string" && result.message) ||
+              "Unable to load AI recommendations.",
+      );
     }
-
+    if (
+      !result.data ||
+      typeof result.data !== "object" ||
+      Array.isArray(result.data)
+    ) {
+      throw new Error(
+        "The assistant returned incomplete data. Please try again.",
+      );
+    }
     return result;
   }
 
   async function loadOptions() {
     if (optionsPromise) return optionsPromise;
+    if (optionsLoadedAt && Date.now() - optionsLoadedAt < 60000) return options;
 
     optionsPromise = fetchJson(endpoints.options)
       .then((result) => {
@@ -427,9 +479,10 @@
               ? data.amenities
               : fallbackOptions.amenities,
         };
+        optionsLoadedAt = Date.now();
         return options;
       })
-      .catch(() => fallbackOptions)
+      .catch(() => options)
       .finally(() => {
         optionsPromise = null;
       });
@@ -602,6 +655,28 @@
     return summary.length ? summary : ["Verified available listings"];
   }
 
+  // Render a small, safe subset of Markdown using text nodes only.
+  // No HTML from Gemini or listing data is interpreted by the browser.
+  function renderAssistantText(paragraph, text) {
+    let formatted = text.replace(/\r\n?/g, "\n");
+    const numberedItems = formatted.match(/(?:^|[ \t])\d{1,2}\.\s+(?=\S)/gm);
+    if (numberedItems && numberedItems.length > 1) {
+      formatted = formatted.replace(/[ \t]+(?=\d{1,2}\.[ \t]+\S)/g, "\n");
+    }
+    formatted.split("\n").forEach((line, index) => {
+      if (index) paragraph.append(document.createElement("br"));
+      line.split(/(\*\*[^*\n]+\*\*)/g).forEach((part) => {
+        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+          const strong = document.createElement("strong");
+          strong.textContent = part.slice(2, -2);
+          paragraph.append(strong);
+        } else {
+          paragraph.append(document.createTextNode(part));
+        }
+      });
+    });
+  }
+
   function appendChatMessage(role, message, options = {}) {
     const history = document.querySelector("#sm-ai-chat-history");
     const text = String(message || "").trim();
@@ -622,7 +697,8 @@
     bubble.className = "sm-ai-chat-bubble";
 
     const paragraph = document.createElement("p");
-    paragraph.textContent = text;
+    if (role === "assistant") renderAssistantText(paragraph, text);
+    else paragraph.textContent = text;
     bubble.append(paragraph);
 
     if (role === "assistant" && options.sourceLabel) {
@@ -636,7 +712,21 @@
     history.append(item);
 
     if (options.record !== false) {
-      conversationHistory.push({ role, message: text });
+      const entry = { role, message: text };
+      if (role === "assistant" && Array.isArray(options.listings)) {
+        entry.listing_refs = options.listings
+          .slice(0, 10)
+          .filter(
+            (listing) =>
+              Number.isSafeInteger(Number(listing.id)) &&
+              Number(listing.id) > 0,
+          )
+          .map((listing) => ({
+            id: Number(listing.id),
+            title: String(listing.title || "").slice(0, 70),
+          }));
+      }
+      conversationHistory.push(entry);
       conversationHistory = conversationHistory.slice(-12);
     }
   }
@@ -655,9 +745,19 @@
   }
 
   function renderResults(result) {
-    const recommendations = Array.isArray(result.data?.recommendations)
+    const rawRecommendations = Array.isArray(result.data?.recommendations)
       ? result.data.recommendations
       : [];
+    const recommendations = result.data?.agent_response
+      ? [
+          ...rawRecommendations.filter(
+            (listing) => listing.match_kind !== "alternative",
+          ),
+          ...rawRecommendations.filter(
+            (listing) => listing.match_kind === "alternative",
+          ),
+        ]
+      : rawRecommendations;
     const preferences = result.data?.preferences || {};
 
     document.querySelector("#sm-ai-results-title").textContent = result.data
@@ -666,8 +766,11 @@
       : "Properties selected for you";
     appendChatMessage("assistant", result.message, {
       sourceLabel: result.data?.ai_generated
-        ? "Gemini explanation · SilipMunti database"
+        ? result.data?.agent_response
+          ? "Gemini AI · SilipMunti database"
+          : "Gemini explanation · SilipMunti database"
         : "SilipMunti database matcher",
+      listings: recommendations,
     });
     document.querySelector("#sm-ai-preference-summary").innerHTML =
       preferenceSummary(preferences)
@@ -680,6 +783,11 @@
     const resultList = document.querySelector("#sm-ai-result-list");
 
     if (!recommendations.length) {
+      if (result.data?.agent_response) {
+        resultList.replaceChildren();
+        showView("results");
+        return;
+      }
       resultList.innerHTML = `
         <div class="sm-ai-empty">
           ${
@@ -693,31 +801,33 @@
       return;
     }
 
-    resultList.innerHTML = recommendations
-      .map((listing) => {
-        const reasons = Array.isArray(listing.match_reasons)
-          ? listing.match_reasons
-          : result.data?.listing_results
-            ? [
-                listing.availability_status === "available"
-                  ? "Verified and currently available"
-                  : `Current status: ${listing.availability_status || "Not specified"}`,
-                ...(listing.landlord_name
-                  ? [`Listed by ${listing.landlord_name}`]
-                  : []),
-              ]
-            : [];
-        const bedroomLabel =
-          listing.bedroom_no === null
-            ? "Bedrooms not specified"
-            : listing.bedroom_no === 0
-              ? "Studio"
-              : `${listing.bedroom_no} ${listing.bedroom_no === 1 ? "bedroom" : "bedrooms"}`;
-        const occupancyLabel = listing.occupancy_limit
-          ? `Up to ${listing.occupancy_limit}`
-          : "Flexible occupancy";
+    const renderCard = (listing) => {
+      const reasons = Array.isArray(listing.match_reasons)
+        ? listing.match_reasons
+        : result.data?.listing_results
+          ? [
+              listing.availability_status === "available"
+                ? "Verified and currently available"
+                : `Current status: ${listing.availability_status || "Not specified"}`,
+              ...(listing.landlord_name
+                ? [`Listed by ${listing.landlord_name}`]
+                : []),
+            ]
+          : [];
+      const unmatched = Array.isArray(listing.unmatched_preferences)
+        ? listing.unmatched_preferences
+        : [];
+      const bedroomLabel =
+        listing.bedroom_no === null
+          ? "Bedrooms not specified"
+          : listing.bedroom_no === 0
+            ? "Studio"
+            : `${listing.bedroom_no} ${listing.bedroom_no === 1 ? "bedroom" : "bedrooms"}`;
+      const occupancyLabel = listing.occupancy_limit
+        ? `Up to ${listing.occupancy_limit}`
+        : "Occupancy not specified";
 
-        return `
+      return `
           <article class="sm-ai-property-card">
             <div class="sm-ai-property-image-wrap">
               <img
@@ -727,11 +837,18 @@
                 loading="lazy"
               />
               <span class="sm-ai-match">${
-                Number.isFinite(listing.match_percentage)
-                  ? `${escapeHtml(listing.match_percentage)}% match`
-                  : listing.availability_status === "available"
-                    ? "Available"
-                    : "Verified listing"
+                listing.match_kind === "alternative"
+                  ? "Alternative"
+                  : listing.match_kind === "exact"
+                    ? "Exact filter match"
+                    : Number.isFinite(listing.match_percentage)
+                      ? `${escapeHtml(listing.match_percentage)}% match`
+                      : listing.availability_status === "available"
+                        ? "Available"
+                        : escapeHtml(
+                            listing.availability_status ||
+                              "Availability not specified",
+                          )
               }</span>
             </div>
             <div class="sm-ai-property-content">
@@ -755,6 +872,15 @@
                     `,
                   )
                   .join("")}
+                ${unmatched
+                  .map(
+                    (reason) => `
+                  <div class="sm-ai-reason">
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                    <span><strong>Difference:</strong> ${escapeHtml(reason)}</span>
+                  </div>`,
+                  )
+                  .join("")}
               </div>
               <div class="sm-ai-property-footer">
                 <span class="sm-ai-property-specs">${escapeHtml(bedroomLabel)} · ${escapeHtml(occupancyLabel)}</span>
@@ -769,8 +895,38 @@
             </div>
           </article>
         `;
-      })
-      .join("");
+    };
+    if (result.data?.agent_response === true) {
+      const primary = recommendations.filter(
+        (listing) => listing.match_kind !== "alternative",
+      );
+      const alternatives = recommendations.filter(
+        (listing) => listing.match_kind === "alternative",
+      );
+      resultList.innerHTML = [
+        primary.length ? primary.map(renderCard).join("") : "",
+        alternatives.length
+          ? `<h3 class="sm-ai-results-heading">Alternative options (${alternatives.length})</h3>${alternatives.map(renderCard).join("")}`
+          : "",
+      ].join("");
+    } else if (result.data?.match_groups === true) {
+      const exact = recommendations.filter(
+        (listing) => listing.match_kind === "exact",
+      );
+      const alternatives = recommendations.filter(
+        (listing) => listing.match_kind !== "exact",
+      );
+      resultList.innerHTML = [
+        exact.length
+          ? `<h3 class="sm-ai-results-heading">Exact matches (${exact.length})</h3>${exact.map(renderCard).join("")}`
+          : '<div class="sm-ai-empty"><strong>No exact matches found.</strong></div>',
+        alternatives.length
+          ? `<h3 class="sm-ai-results-heading">Alternative options (${alternatives.length})</h3>${alternatives.map(renderCard).join("")}`
+          : "",
+      ].join("");
+    } else {
+      resultList.innerHTML = recommendations.map(renderCard).join("");
+    }
 
     resultList.querySelectorAll(".sm-ai-property-image").forEach((image) => {
       image.addEventListener(
@@ -789,144 +945,176 @@
   }
 
   async function submitRecommendations() {
-    answers.note =
-      document.querySelector("#sm-ai-note")?.value.trim() || answers.note;
-    showView("loading");
-    retryAction = submitRecommendations;
-
+    if (isBusy) return;
+    isBusy = true;
     try {
-      const result = await fetchJson(endpoints.recommend, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(answers),
-      });
-      retryAction = null;
-      renderResults(result);
-    } catch (error) {
-      document.querySelector("#sm-ai-error-message").textContent =
-        error.message || "Please check your connection and try again.";
-      showView("error");
+      answers.note =
+        document.querySelector("#sm-ai-note")?.value.trim() || answers.note;
+      showView("loading");
+      retryAction = submitRecommendations;
+
+      try {
+        const result = await fetchJson(endpoints.recommend, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...answers,
+            message:
+              answers.note || "Find rentals using my guided preferences.",
+            history: conversationHistory.slice(-8),
+          }),
+        });
+        retryAction = null;
+        renderResults(result);
+      } catch (error) {
+        document.querySelector("#sm-ai-error-message").textContent =
+          error.message || "Please check your connection and try again.";
+        showView("error");
+      }
+    } finally {
+      isBusy = false;
     }
   }
 
   async function processChatMessage(message, addToHistory = true) {
     const cleanMessage = String(message || "").trim();
 
-    if (!cleanMessage) return;
-
-    if (addToHistory) {
-      appendChatMessage("user", cleanMessage);
-    }
-
-    showView("loading");
-    retryAction = () => processChatMessage(cleanMessage, false);
-
+    if (!cleanMessage || isBusy) return;
+    isBusy = true;
     try {
-      const requestHistory =
-        conversationHistory.at(-1)?.role === "user" &&
-        conversationHistory.at(-1)?.message === cleanMessage
-          ? conversationHistory.slice(0, -1).slice(-8)
-          : conversationHistory.slice(-8);
-      const interpretation = await fetchJson(endpoints.chat, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: cleanMessage,
-          current_preferences: answers,
-          history: requestHistory,
-        }),
-      });
+      if (addToHistory) {
+        appendChatMessage("user", cleanMessage);
+      }
 
-      answers = normalizeClientPreferences(interpretation.data?.preferences);
+      showView("loading");
+      retryAction = () => processChatMessage(cleanMessage, false);
 
-      if (interpretation.data?.reset) {
-        retryAction = null;
-        conversationHistory = [];
-        appendChatMessage("assistant", interpretation.message, {
-          sourceLabel: interpretation.data?.ai_interpreted
-            ? "Gemini preference assistant"
-            : "SilipMunti preference assistant",
+      try {
+        const requestHistory =
+          conversationHistory.at(-1)?.role === "user" &&
+          conversationHistory.at(-1)?.message === cleanMessage
+            ? conversationHistory.slice(0, -1).slice(-8)
+            : conversationHistory.slice(-8);
+        const interpretation = await fetchJson(endpoints.chat, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: cleanMessage,
+            current_preferences: answers,
+            history: requestHistory,
+          }),
         });
-        document.querySelector("#sm-ai-preference-summary").innerHTML =
-          '<span class="sm-ai-summary-pill">Preferences cleared</span>';
-        document.querySelector("#sm-ai-result-list").innerHTML = `
-          <div class="sm-ai-empty">
-            Tell me your new budget, preferred location, or property type below.
-          </div>
-        `;
-        showView("results");
-        return;
-      }
 
-      if (interpretation.data?.listing_results === true) {
-        retryAction = null;
-        renderResults(interpretation);
-        window.setTimeout(() => {
-          document.querySelector("#sm-ai-chat-input")?.focus();
-        }, 80);
-        return;
-      }
+        if (interpretation.data?.reset) {
+          answers = createEmptyAnswers();
+        } else if (
+          interpretation.data?.preferences &&
+          typeof interpretation.data.preferences === "object" &&
+          !Array.isArray(interpretation.data.preferences)
+        ) {
+          answers = normalizeClientPreferences({
+            ...answers,
+            ...interpretation.data.preferences,
+          });
+        }
 
-      if (
-        interpretation.data?.direct_answer ||
-        interpretation.data?.recommend === false
-      ) {
-        retryAction = null;
-        const responseMode = interpretation.data?.response_mode;
-        const isGeneralAnswer = responseMode === "renter_assistant";
+        if (interpretation.data?.reset) {
+          retryAction = null;
+          conversationHistory = [];
+          appendChatMessage("assistant", interpretation.message, {
+            sourceLabel: interpretation.data?.ai_interpreted
+              ? "Gemini preference assistant"
+              : "SilipMunti preference assistant",
+          });
+          document.querySelector("#sm-ai-preference-summary").innerHTML =
+            '<span class="sm-ai-summary-pill">Preferences cleared</span>';
+          document.querySelector("#sm-ai-result-list").innerHTML = `
+            <div class="sm-ai-empty">
+              Tell me your new budget, preferred location, or property type below.
+            </div>
+          `;
+          showView("results");
+          return;
+        }
 
-        document.querySelector("#sm-ai-results-title").textContent =
-          isGeneralAnswer ? "Your rental assistant" : "Availability update";
-        appendChatMessage("assistant", interpretation.message, {
-          sourceLabel: isGeneralAnswer
-            ? interpretation.data?.ai_generated_answer
+        if (interpretation.data?.listing_results === true) {
+          retryAction = null;
+          renderResults(interpretation);
+          window.setTimeout(() => {
+            document.querySelector("#sm-ai-chat-input")?.focus();
+          }, 80);
+          return;
+        }
+
+        if (
+          interpretation.data?.direct_answer ||
+          interpretation.data?.recommend === false
+        ) {
+          retryAction = null;
+          const responseMode = interpretation.data?.response_mode;
+          const isGeneralAnswer = responseMode === "renter_assistant";
+
+          document.querySelector("#sm-ai-results-title").textContent =
+            isGeneralAnswer ? "Your rental assistant" : "Availability update";
+          appendChatMessage("assistant", interpretation.message, {
+            sourceLabel: interpretation.data?.ai_generated_answer
               ? "SilipMunti AI Assistant"
-              : "SilipMunti AI Assistant"
-            : "SilipMunti AI Assistant",
+              : "SilipMunti assistance · fallback",
+          });
+          document.querySelector("#sm-ai-preference-summary").innerHTML =
+            preferenceSummary(answers)
+              .map(
+                (item) =>
+                  `<span class="sm-ai-summary-pill">${escapeHtml(item)}</span>`,
+              )
+              .join("");
+          document.querySelector("#sm-ai-result-list").innerHTML =
+            interpretation.data?.agent_response
+              ? ""
+              : isGeneralAnswer
+                ? `
+                <div class="sm-ai-empty">
+                  You can ask another rental question below, or tell me your
+                  budget and preferred location when you are ready to see listings.
+                </div>
+              `
+                : `
+                <div class="sm-ai-empty">
+                  No matching property cards are available for this request yet.
+                  Try changing the location, budget, or another preference below.
+                </div>
+              `;
+          showView("results");
+          window.setTimeout(() => {
+            document.querySelector("#sm-ai-chat-input")?.focus();
+          }, 80);
+          return;
+        }
+
+        const recommendations = await fetchJson(endpoints.recommend, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...answers,
+            message: cleanMessage,
+            history: requestHistory,
+          }),
         });
-        document.querySelector("#sm-ai-preference-summary").innerHTML =
-          preferenceSummary(answers)
-            .map(
-              (item) =>
-                `<span class="sm-ai-summary-pill">${escapeHtml(item)}</span>`,
-            )
-            .join("");
-        document.querySelector("#sm-ai-result-list").innerHTML = isGeneralAnswer
-          ? `
-              <div class="sm-ai-empty">
-                You can ask another rental question below, or tell me your
-                budget and preferred location when you are ready to see listings.
-              </div>
-            `
-          : `
-              <div class="sm-ai-empty">
-                No matching property cards are available for this request yet.
-                Try changing the location, budget, or another preference below.
-              </div>
-            `;
-        showView("results");
-        window.setTimeout(() => {
-          document.querySelector("#sm-ai-chat-input")?.focus();
-        }, 80);
-        return;
+
+        retryAction = null;
+        renderResults(recommendations);
+      } catch (error) {
+        document.querySelector("#sm-ai-error-message").textContent =
+          error.message || "Please check your connection and try again.";
+        showView("error");
       }
-
-      const recommendations = await fetchJson(endpoints.recommend, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(answers),
-      });
-
-      retryAction = null;
-      renderResults(recommendations);
-    } catch (error) {
-      document.querySelector("#sm-ai-error-message").textContent =
-        error.message || "Please check your connection and try again.";
-      showView("error");
+    } finally {
+      isBusy = false;
     }
   }
 
   function submitChatForm() {
+    if (isBusy) return;
     const input = document.querySelector("#sm-ai-chat-input");
     const message = input?.value.trim() || "";
 
@@ -941,12 +1129,16 @@
   }
 
   async function startQuestionnaire() {
+    if (isBusy) return;
     await loadOptions();
+    if (isBusy || getElements().dialog.getAttribute("aria-hidden") === "true")
+      return;
     currentStep = 0;
     renderStep();
   }
 
   function restart() {
+    if (isBusy) return;
     answers = createEmptyAnswers();
     conversationHistory = [];
     syncVisibleSearchPreferences();
@@ -961,7 +1153,7 @@
 
   function openDialog(trigger) {
     lastFocusedElement = trigger || document.activeElement;
-    syncVisibleSearchPreferences();
+    if (!conversationHistory.length) syncVisibleSearchPreferences();
     const elements = getElements();
     elements.dialog.setAttribute("aria-hidden", "false");
     document.body.classList.add("sm-ai-dialog-open");

@@ -260,7 +260,7 @@ function renderRequestTurnstile() {
     {
       sitekey: turnstileSiteKey,
       action: "password_reset_otp",
-      theme: "auto",
+      theme: "light",
       size: "flexible",
       callback(token) {
         requestTurnstileToken = token;
@@ -306,7 +306,7 @@ function prepareResendTurnstile() {
       {
         sitekey: turnstileSiteKey,
         action: "password_reset_otp",
-        theme: "auto",
+        theme: "light",
         size: "flexible",
         callback(token) {
           resendTurnstileToken = token;

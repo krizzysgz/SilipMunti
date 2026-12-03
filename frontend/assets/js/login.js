@@ -159,17 +159,14 @@ function resetTurnstileChallenge() {
 
 async function initializeTurnstile() {
   try {
-    const response = await fetch(
-      `${BASE_URL}/api/security/turnstile-config`,
-      {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-        },
-        credentials: "same-origin",
-        cache: "no-store",
+    const response = await fetch(`${BASE_URL}/api/security/turnstile-config`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
       },
-    );
+      credentials: "same-origin",
+      cache: "no-store",
+    });
 
     const result = await readJsonResponse(response);
 
@@ -199,7 +196,7 @@ async function initializeTurnstile() {
     turnstileWidgetId = window.turnstile.render("#turnstile-widget", {
       sitekey: siteKey,
       action: "login",
-      theme: "auto",
+      theme: "light",
       size: "flexible",
       callback(token) {
         turnstileToken = token;

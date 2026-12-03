@@ -32,9 +32,21 @@ class SiteNavbar extends HTMLElement {
 
           <div class="navbar-content" id="navbar-content" aria-label="Site navigation">
             <div class="mobile-drawer-heading">
-              <span class="sm-drawer-brand">Navigation</span>
-              <button type="button" class="mobile-menu-close" id="mobile-menu-close"
-                aria-label="Close navigation menu"><i class="fa-solid fa-xmark"></i></button>
+              <img
+                class="sm-drawer-logo"
+                src="${window.SilipMuntiPaths.base}/site/assets/images/SilipMunti.png"
+                alt="SilipMunti"
+                decoding="async"
+              />
+
+              <button
+                type="button"
+                class="mobile-menu-close"
+                id="mobile-menu-close"
+                aria-label="Close navigation menu"
+              >
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
             </div>
             <div class="sm-mobile-section sm-mobile-main">Main</div>
             <ul class="navbar-links">
@@ -405,7 +417,9 @@ const SilipMuntiSiteNavbar = (() => {
     setImageFallback(navbarPicture);
     setImageFallback(dropdownPicture);
     showRoleMenus(role);
-    document.querySelector("#navbar-messages-link")?.classList.toggle("hidden", role === "admin");
+    document
+      .querySelector("#navbar-messages-link")
+      ?.classList.toggle("hidden", role === "admin");
     await mountAccountWorkspace(role);
   }
 
@@ -426,9 +440,16 @@ const SilipMuntiSiteNavbar = (() => {
           script.onerror = reject;
           document.head.appendChild(script);
         });
-      } catch (_) { return; } // Retain usable public navigation if asset fails.
+      } catch (_) {
+        return;
+      } // Retain usable public navigation if asset fails.
     }
-    if (!host.isConnected || !customElements.get(tag) || currentUser?.role !== role) return;
+    if (
+      !host.isConnected ||
+      !customElements.get(tag) ||
+      currentUser?.role !== role
+    )
+      return;
     closeMobileMenu(false);
     const shell = document.createElement("div");
     shell.className = "sm-account-shell";
@@ -442,7 +463,10 @@ const SilipMuntiSiteNavbar = (() => {
     toggle.id = isLandlord ? "sidebar-toggle" : "admin-sidebar-toggle";
     toggle.className = isLandlord ? "sidebar-toggle" : "admin-sidebar-toggle";
     toggle.setAttribute("aria-label", "Open navigation menu");
-    toggle.setAttribute("aria-controls", isLandlord ? "dashboard-sidebar" : "admin-sidebar");
+    toggle.setAttribute(
+      "aria-controls",
+      isLandlord ? "dashboard-sidebar" : "admin-sidebar",
+    );
     toggle.setAttribute("aria-expanded", "false");
     toggle.innerHTML = '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
     const title = document.createElement("div");
@@ -453,9 +477,13 @@ const SilipMuntiSiteNavbar = (() => {
     document.body.classList.add("sm-account-workspace");
     document.body.dataset.workspaceRole = role;
     host.replaceWith(shell);
-    window.addEventListener("silipmunti:session-expired", () => {
-      window.SilipMuntiSession?.redirectToLogin();
-    }, { once: true });
+    window.addEventListener(
+      "silipmunti:session-expired",
+      () => {
+        window.SilipMuntiSession?.redirectToLogin();
+      },
+      { once: true },
+    );
   }
 
   async function loadNotificationCount() {
@@ -571,7 +599,13 @@ const SilipMuntiSiteNavbar = (() => {
 
     setupEvents();
     await hydrateUser();
-    if (document.querySelector("site-navbar") && !document.querySelector("site-navbar[active-page=notifications]") && !window.SilipMuntiNotificationDropdown && !document.querySelector('script[src*="/notifications.js"]')) await loadNotificationCount();
+    if (
+      document.querySelector("site-navbar") &&
+      !document.querySelector("site-navbar[active-page=notifications]") &&
+      !window.SilipMuntiNotificationDropdown &&
+      !document.querySelector('script[src*="/notifications.js"]')
+    )
+      await loadNotificationCount();
   }
 
   return {

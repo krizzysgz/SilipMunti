@@ -95,9 +95,15 @@ $inquiryStmt = $pdo->prepare("
     FROM inquiries i
     INNER JOIN listings l
         ON l.id = i.listing_id
+    INNER JOIN users renter
+        ON renter.id = i.renter_id
+    INNER JOIN users landlord
+        ON landlord.id = l.landlord_id
     WHERE i.id = :inquiry_id
         AND i.deleted_at IS NULL
         AND l.deleted_at IS NULL
+        AND renter.deleted_at IS NULL
+        AND landlord.deleted_at IS NULL
     LIMIT 1
 ");
 

@@ -1,18 +1,17 @@
 <?php
 
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+require_once __DIR__ . '/json-response.php';
+sm_ai_json_start();
 
 require_once __DIR__ . '/../config/database.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
 
-    echo json_encode([
+    sm_ai_json_send([
         'success' => false,
         'message' => 'Method not allowed.',
     ]);
-    exit;
 }
 
 function parseRecommendationList(mixed $value): array
@@ -121,7 +120,7 @@ try {
         $typeStatement->fetchAll(PDO::FETCH_ASSOC)
     );
 
-    echo json_encode([
+    sm_ai_json_send([
         'success' => true,
         'message' => 'Recommendation options retrieved successfully.',
         'data' => [
@@ -139,7 +138,7 @@ try {
     error_log($exception->getMessage());
     http_response_code(500);
 
-    echo json_encode([
+    sm_ai_json_send([
         'success' => false,
         'message' => 'Unable to load recommendation options.',
     ]);

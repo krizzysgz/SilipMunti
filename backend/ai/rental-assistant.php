@@ -1,30 +1,34 @@
 <?php
 
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+require_once __DIR__ . '/json-response.php';
+sm_ai_json_start(true);
 
+sm_ai_diag_stage('database_connection');
 require_once __DIR__ . '/../config/database.php';
+sm_ai_diag_stage('load_ai_dependencies');
+sm_ai_diag_stage('load_gemini_client');
 require_once __DIR__ . '/gemini-client.php';
+sm_ai_diag_stage('load_rate_limiter');
 require_once __DIR__ . '/../security/ai-rate-limit.php';
+sm_ai_diag_stage('load_conversation_router');
 require_once __DIR__ . '/conversation-router.php';
+sm_ai_diag_stage('validate_method');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    echo json_encode([
+    sm_ai_json_send([
         'success' => false,
         'message' => 'Method not allowed.'
     ]);
-    exit;
 }
 
 function aiChatError(string $message, int $status = 422): void
 {
     http_response_code($status);
-    echo json_encode([
+    sm_ai_json_send([
         'success' => false,
         'message' => $message
     ]);
-    exit;
 }
 
 function aiChatBlankPreferences(): array
@@ -202,7 +206,7 @@ function aiChatFallbackInterpretation(
 
     if (
         preg_match(
-            '/(?:under|below|maximum|max|budget|up to|hanggang)\s*(?:of\s*)?₱?\s*([0-9][0-9,.]*)\s*(k)?/i',
+            '/(?:under|below|maximum|max|budget|up to|hanggang)\s*(?:of\s*)?₱?\s*([0-9][0-9,.]*)\s*(k)?/iu',
             $message,
             $budgetMatch
         )
@@ -225,7 +229,9 @@ function aiChatFallbackInterpretation(
     ) {
         $preferences['barangay'] = '';
     } else {
-        foreach ($options['barangays'] as $barangay) {
+        $locationChoices = $options['barangays'];
+        usort($locationChoices, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+        foreach ($locationChoices as $barangay) {
             if (
                 str_contains(
                     $normalizedMessage,
@@ -538,26 +544,27 @@ function aiChatExecuteFunction(
     }
 }
 
+sm_ai_diag_stage('rate_limit');
 sm_limit_public_ai();
-$raw = file_get_contents('php://input', false, null, 65537);
-if ($raw === false || strlen($raw) > 65536) aiChatError('Request is too large.', 413);
-$data = json_decode($raw, true);
+sm_ai_diag_stage('read_request');
+$data = sm_ai_read_request();
 
-if (!is_array($data)) {
-    aiChatError('Invalid JSON data.', 400);
+if (!is_string($data['message'] ?? null)) {
+    aiChatError('Please enter a rental question or preference.');
 }
-
-$message = trim((string) ($data['message'] ?? ''));
+$message = trim($data['message']);
 
 if ($message === '') {
     aiChatError('Please enter a rental question or preference.');
 }
 
+sm_ai_diag_stage('validate_message');
 if (mb_strlen($message) > 500) {
     aiChatError('Message must not exceed 500 characters.');
 }
 
 try {
+    sm_ai_diag_stage('catalog_queries');
     $availableBarangays = $pdo->query("
         SELECT DISTINCT l.barangay
         FROM listings l
@@ -630,6 +637,7 @@ try {
         'amenities' => array_values($amenities)
     ];
 
+    sm_ai_diag_stage('normalize_preferences');
     $blankPreferences = aiChatBlankPreferences();
 
     $currentPreferences = aiChatNormalizePreferences(
@@ -638,14 +646,15 @@ try {
         $options
     );
 
+    sm_ai_diag_stage('conversation_router');
     $conversation = silipMuntiHandleConversation(
         $pdo, $data, $message, $currentPreferences, $options
     );
     if ($conversation !== null) {
-        echo json_encode($conversation, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        exit;
+        sm_ai_json_send($conversation);
     }
 
+    sm_ai_diag_stage('preference_extraction');
     $interpretation = extractGeminiRecommendationPreferences(
         $message,
         $currentPreferences,
@@ -665,9 +674,10 @@ try {
 
     $reset = !empty($interpretation['reset']);
     $outOfScopeCity = $interpretation['out_of_scope_city'] ?? null;
+    $outOfScopeCity = is_string($outOfScopeCity) ? trim($outOfScopeCity) : '';
 
-    if ($outOfScopeCity !== null && trim($outOfScopeCity) !== '') {
-        echo json_encode([
+    if ($outOfScopeCity !== '') {
+        sm_ai_json_send([
             'success' => true,
             'message' =>
                 'SilipMunti currently covers Muntinlupa properties only. '
@@ -683,8 +693,7 @@ try {
                 'ai_generated_answer' => false,
                 'preferences' => $currentPreferences,
             ]
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 
     $preferences = $reset
@@ -723,6 +732,7 @@ try {
         !$reset && in_array($intent, $generalIntents, true);
 
     if ($isGeneralAnswer) {
+        sm_ai_diag_stage('generate_general_answer');
         $generalAnswer = generateGeminiRenterAssistantMessage(
             $message,
             $preferences,
@@ -736,7 +746,7 @@ try {
         $acknowledgement =
             $generalAnswer ?? aiChatGeneralFallback($message);
 
-        echo json_encode([
+        sm_ai_json_send([
             'success' => true,
             'message' => mb_substr($acknowledgement, 0, 1200),
             'data' => [
@@ -749,11 +759,10 @@ try {
                 'ai_generated_answer' => $generalAnswer !== null,
                 'preferences' => $preferences,
             ]
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 
-    echo json_encode([
+    sm_ai_json_send([
         'success' => true,
         'message' => $acknowledgement !== ''
             ? mb_substr($acknowledgement, 0, 400)
@@ -768,20 +777,22 @@ try {
             'ai_generated_answer' => false,
             'preferences' => $preferences,
         ],
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    ]);
 } catch (PDOException $exception) {
+    sm_ai_diag_error($exception->getMessage(), $exception->getFile(), $exception->getLine(), get_class($exception));
     error_log($exception->getMessage());
     http_response_code(500);
 
-    echo json_encode([
+    sm_ai_json_send([
         'success' => false,
         'message' => 'Unable to interpret the rental request.'
     ]);
 } catch (Throwable $exception) {
+    sm_ai_diag_error($exception->getMessage(), $exception->getFile(), $exception->getLine(), get_class($exception));
     error_log($exception->getMessage());
     http_response_code(500);
 
-    echo json_encode([
+    sm_ai_json_send([
         'success' => false,
         'message' => 'The AI rental assistant is temporarily unavailable.'
     ]);

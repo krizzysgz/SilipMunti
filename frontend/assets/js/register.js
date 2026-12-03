@@ -304,7 +304,7 @@ function renderRegistrationTurnstile() {
     {
       sitekey: turnstileSiteKey,
       action: "registration_otp",
-      theme: "auto",
+      theme: "light",
       size: "flexible",
       callback(token) {
         registrationTurnstileToken = token;
@@ -350,7 +350,7 @@ function prepareResendTurnstile() {
       {
         sitekey: turnstileSiteKey,
         action: "registration_otp",
-        theme: "auto",
+        theme: "light",
         size: "flexible",
         callback(token) {
           resendTurnstileToken = token;

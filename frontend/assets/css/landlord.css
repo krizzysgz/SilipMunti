@@ -1928,6 +1928,7 @@ body.sidebar-open {
   line-height: 1.4;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .listing-card-location {
@@ -3015,7 +3016,7 @@ body.sidebar-open {
   font-size: 20px;
 }
 
-.create-guard-card span,
+.create-guard-card > div:nth-child(2) > span,
 .create-form-section-header span {
   display: block;
   margin-bottom: 5px;
@@ -3024,6 +3025,15 @@ body.sidebar-open {
   font-weight: 800;
   letter-spacing: 1px;
   text-transform: uppercase;
+}
+
+.create-guard-card .add-property-button > span {
+  color: #ffffff;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  margin: 0;
 }
 
 .create-guard-card h2,
